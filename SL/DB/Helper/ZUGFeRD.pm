@@ -940,13 +940,21 @@ sub _applicable_header_trade_delivery {
   $params{xml}->endTag;
   #       </ram:ActualDeliverySupplyChainEvent>
 
-  if (_is_profile($self, PROFILE_FACTURX_EXTENDED())) {
-    if ($self->donumber) {
+  if ($self->donumber) {
+    if (_is_profile($self, PROFILE_FACTURX_EXTENDED())) {
       #       <ram:DeliveryNoteReferencedDocument>
       $params{xml}->startTag("ram:DeliveryNoteReferencedDocument");
       $params{xml}->dataElement("ram:IssuerAssignedID", _u8($self->donumber));
       $params{xml}->endTag;
       #       </ram:DeliveryNoteReferencedDocument>
+
+    } elsif (_is_profile($self, PROFILE_XRECHNUNG())) {
+      #       <ram:DespatchAdviceReferencedDocument> BT-16
+      $params{xml}->startTag("ram:DespatchAdviceReferencedDocument");
+      $params{xml}->dataElement("ram:IssuerAssignedID", _u8($self->donumber));
+
+      $params{xml}->endTag;
+      #       </ram:DespatchAdviceReferencedDocument>
     }
   }
 
