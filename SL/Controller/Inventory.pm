@@ -18,9 +18,13 @@ use SL::Locale::String qw(t8);
 use SL::Presenter::Tag qw(select_tag);
 use SL::DBUtils;
 use SL::Helper::Flash;
+use SL::Helper::Inventory qw(get_stock);
+use SL::Helper::Number qw(_parse_number);
 use SL::Controller::Helper::ReportGenerator;
 use SL::Controller::Helper::GetModels;
-use List::MoreUtils qw(uniq);
+use SL::Presenter::EscapedText qw();
+
+use List::MoreUtils qw(all uniq);
 
 use English qw(-no_match_vars);
 
@@ -31,6 +35,7 @@ use Rose::Object::MakeMethods::Generic (
 
 __PACKAGE__->run_before('_check_auth');
 __PACKAGE__->run_before('_check_warehouses');
+__PACKAGE__->run_before('_check_transfer_mobile', only => [ qw(transfer_select_part_mobile transfer_select_src_bin_mobile) ]);
 __PACKAGE__->run_before('load_part_from_form',   only => [ qw(stock_in part_changed mini_stock stock stocktaking_part_changed stocktaking_get_warn_qty_threshold save_stocktaking) ]);
 __PACKAGE__->run_before('load_unit_from_form',   only => [ qw(stock_in part_changed mini_stock stock stocktaking_part_changed stocktaking_get_warn_qty_threshold save_stocktaking) ]);
 __PACKAGE__->run_before('load_wh_from_form',     only => [ qw(stock_in warehouse_changed stock stocktaking stocktaking_get_warn_qty_threshold save_stocktaking) ]);
@@ -641,6 +646,148 @@ sub action_stocktaking_get_warn_qty_threshold {
   return $_[0]->render(\ $warn, { type => 'text' });
 }
 
+sub action_transfer_select_part_mobile {
+  my ($self) = @_;
+
+  # load js for mobile transfer
+  $::request->layout->add_javascripts('kivi.InventoryMobile.js');
+
+  $self->render('inventory/transfer_select_part', { }, title => t8('Transfer'));
+}
+
+sub action_transfer_check_part_mobile {
+  my ($self) = @_;
+
+  my $ean = $::form->{ean};
+
+  my $parts = SL::DB::Manager::Part->get_all(where => [ean => $ean,
+                                                       or  => [obsolete => 0, obsolete => undef] ],
+                                             limit => 2);
+  my $found = scalar @$parts;    # 0, 1, or 2
+
+  if ($found == 1) {
+    flash_later('info', $::locale->text('Part found'));
+
+    $self->redirect_to(action  => 'transfer_select_src_bin_mobile',
+                       part_id => $parts->[0]->id);
+    return $::dispatcher->end_request;
+
+  } else {
+    my $text = $found == 0 ? t8('no part found by ean')
+                           : t8('more than one part found by ean');
+
+    my %error_params = (
+      title => SL::Presenter::EscapedText::escape(t8('Part not found')),
+      text  => SL::Presenter::EscapedText::escape($text),
+      input => SL::Presenter::EscapedText::escape($ean)
+    );
+
+    return $self->js
+      ->run('kivi.InventoryMobile.popupError', \%error_params)
+      ->render();
+  }
+}
+
+sub action_transfer_select_src_bin_mobile {
+  my ($self) = @_;
+
+  # load js for mobile transfer
+  $::request->layout->add_javascripts('kivi.InventoryMobile.js');
+
+  my $part = SL::DB::Part->new(id => $::form->{part_id})->load;
+
+  #my @part_by = qw(bin part chargenumber);
+  my @part_by = qw(bin part);
+  #push @part_by, 'bestbefore' if $::instance_conf->get_show_bestbefore;
+
+  my $stocked = get_stock(
+    part => $part,
+    by   => \@part_by,
+    with_objects => 'bin',
+  );
+
+  $stocked = [grep { $_->{qty} != 0 } @$stocked];
+
+  $self->render('inventory/transfer_select_src_bin', { },
+                title   => t8('Transfer'),
+                part    => $part,
+                stocked => $stocked);
+}
+
+sub action_transfer_select_dest_bin_mobile {
+  my ($self) = @_;
+
+  die "no quantities selected" if all { $_ == 0 } map { _parse_number($_->{qty}) } @{$::form->{qtys}};
+
+  # load js for mobile transfer
+  $::request->layout->add_javascripts('kivi.InventoryMobile.js');
+
+  my $part = SL::DB::Part->new(id => $::form->{part_id})->load;
+
+  # Store transfer info entered so far in session.
+  my $session_value_key = $::auth->create_unique_session_value($::form->{qtys});
+
+  $self->render('inventory/transfer_select_dest_bin', { },
+                title             => t8('Transfer'),
+                part              => $part,
+                session_value_key => $session_value_key,);
+}
+
+sub action_transfer_do_transfer_mobile {
+  my ($self) = @_;
+
+  # load js for mobile transfer
+  $::request->layout->add_javascripts('kivi.InventoryMobile.js');
+
+  # Get stored transfer info entered so far from session.
+  my $bin_qtys = $::auth->get_session_value($::form->{session_value_key});
+  die "cannot get quantities to transfer from session" if !$bin_qtys;
+
+  # Prepare transfers
+  my $part          = SL::DB::Part->new(id => $::form->{part_id})->load;
+  my $dst_bin       = SL::DB::Bin->new (id => $::form->{bin_id}) ->load;
+  my $transfer_type = SL::DB::Manager::TransferType->find_by(
+    direction   => 'transfer',
+    description => 'transfer');
+
+  die "cannot find transfer type 'transfer'" if !$transfer_type;
+
+  my @transfers = map {
+    {
+      parts            => $part,
+      dst_bin          => $dst_bin,
+      src_bin          => SL::DB::Bin->load_cached($_->{bin_id}),
+      qty              => $::form->parse_amount(\%::myconfig, $_->{qty}),
+      transfer_type_id => $transfer_type->id,
+      comment          => $::form->{comment},
+      #chargenumber    => $_->{chargenumber},
+      #bestbefore      => $_->{bestbefore},
+    }
+  } @$bin_qtys;
+
+  my $transfer_error;
+  # do stock
+  $::form->throw_on_error(sub {
+    eval {
+      WH->transfer(@transfers);
+      1;
+    } or do { $transfer_error = ref($EVAL_ERROR) eq 'SL::X::FormError' ? $EVAL_ERROR->error : $EVAL_ERROR; }
+  });
+
+  if ($transfer_error) {
+    flash('error', $transfer_error);
+    $self->render('inventory/transfer_select_dest_bin', { },
+                  title             => t8('Transfer'),
+                  part              => $part,
+                  session_value_key => $::form->{session_value_key});
+
+  } else {
+    flash('info', t8('The parts have been transferred.'));
+    $self->render('inventory/transfer_select_part', { },
+                  title => t8('Transfer'));
+  }
+}
+
 #================================================================
 
 sub _check_auth {
@@ -649,6 +796,16 @@ sub _check_auth {
 
 sub _check_warehouses {
   $_[0]->show_no_warehouses_error if !@{ $_[0]->warehouses };
+}
+
+sub _check_transfer_mobile {
+  if (!$::request->is_mobile) {
+    flash_later('warning', t8('This action is only available on the mobile layout.') . t8('You are redirected to the desktop form.'));
+    $_[0]->redirect_to(controller => 'wh.pl',
+                       action     => 'transfer_warehouse_selection',
+                       trans_type => 'transfer');
+    return $::dispatcher->end_request;
+  }
 }
 
 sub init_warehouses {
@@ -1102,6 +1259,30 @@ This actions should contain "stocktaking" in their name.
 
 =back
 
+=head1 Mobile transfer
+
+=head2 Functions
+
+=over 4
+
+=item action_transfer_select_part_mobile
+
+=item action_transfer_select_src_bin_mobile
+
+=item _check_transfer_mobile
+
+=back
+
+=head2 TODO
+
+=over 4
+
+=item floating point qtys
+
+=item charges / bestbefore
+
+=back
+
 =head1 SPECIAL CASES
 
 Because of the PFD-Table Formatter some parameters for PDF must be different to the HTML parameters.
@@ -1123,6 +1304,10 @@ the format is adapted to this
 Martin Helmling E<lt>martin.helmling@opendynamic.deE<gt>
 
 =item for stocktaking:
+
+Bernd Bleßmann E<lt>bernd@kivitendo-premium.deE<gt>
+
+=item for mobile transfer:
 
 Bernd Bleßmann E<lt>bernd@kivitendo-premium.deE<gt>
 
