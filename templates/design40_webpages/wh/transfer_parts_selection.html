@@ -39,7 +39,7 @@
 
 <input type="hidden" name="warehouse_id" value="[% HTML.escape(warehouse_id) %]">
 
-<p>[% 'Transfer from warehouse' | $T8 %]: [% warehouse_description %]</p>
+<p>[% 'Transfer from warehouse' | $T8 %]: [% HTML.escape(warehouse_description) %]</p>
 
 <table class="tbl-horizontal">
   <tbody>
