@@ -188,10 +188,26 @@ sub zip_member_content {
     }
   }
 
-  note('files_pdf_export with record without documents fails with proper error');
+  note('files_pdf_export with record without documents fails with proper error (if nothing at all was found)');
   {
     my ($out, $err) = run_action('files_pdf_export', id => [$invoice_nodoc->id], module => 'ar');
     like($err, qr/No Dokument found/i, 'dies with "No Dokument found"');
+  }
+
+  note('files_pdf_export: record without document is listed in errors.txt inside the zip');
+  {
+    my ($out, $err) = run_action('files_pdf_export', id => [$invoice->id, $invoice_nodoc->id], module => 'ar');
+    ok(!$err, 'no error' . ($err ? ": $err" : ''));
+    my ($zip, $zipfile) = zip_from_output($out);
+    ok($zip, 'output is a zip');
+    if ($zip) {
+      my @names = @{ zip_member_names($zip) };
+      ok((grep { $_ eq 'errors.txt' } @names), 'zip contains errors.txt');
+      ok((grep { $_ eq 'Rechnung_RE-EXPORT-1.pdf' } @names), 'zip still contains the existing document');
+      my $errcontent = zip_member_content($zip, $zipfile, 'errors.txt');
+      like($errcontent, qr/No Dokument found/is, 'errors.txt mentions the missing document');
+      like($errcontent, qr/RE-EXPORT-2/, 'errors.txt names the record without document');
+    }
   }
 
   note('invalid module is rejected');
@@ -235,10 +251,26 @@ sub zip_member_content {
     }
   }
 
-  note('webdav_pdf_export with record without webdav documents fails with proper error');
+  note('webdav_pdf_export with record without webdav documents fails with proper error (if nothing at all was found)');
   {
     my ($out, $err) = run_action('webdav_pdf_export', id => [$invoice_nodoc->id], module => 'ar');
     like($err, qr/No Dokument found/i, 'dies with "No Dokument found"');
+  }
+
+  note('webdav_pdf_export: record without webdav document is listed in errors.txt inside the zip');
+  {
+    my ($out, $err) = run_action('webdav_pdf_export', id => [$invoice->id, $invoice_nodoc->id], module => 'ar');
+    ok(!$err, 'no error' . ($err ? ": $err" : ''));
+    my ($zip, $zipfile) = zip_from_output($out);
+    ok($zip, 'output is a zip');
+    if ($zip) {
+      my @names = @{ zip_member_names($zip) };
+      ok((grep { $_ eq 'errors.txt' } @names), 'zip contains errors.txt');
+      ok((grep { $_ eq 'Rechnung_RE-EXPORT-1.pdf' } @names), 'zip still contains the existing webdav document');
+      my $errcontent = zip_member_content($zip, $zipfile, 'errors.txt');
+      like($errcontent, qr/No Dokument found/is, 'errors.txt mentions the missing document');
+      like($errcontent, qr/RE-EXPORT-2/, 'errors.txt names the record without document');
+    }
   }
   chdir $repo_cwd;
 

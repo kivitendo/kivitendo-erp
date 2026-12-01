@@ -611,10 +611,12 @@ sub action_webdav_pdf_export {
     }
   }
 
-  if (scalar @errors) {
+  # if nothing was found at all, show the errors as an error page;
+  # otherwise the errors go into a separate file inside the zip
+  if (scalar @errors && !scalar @file_names_and_file_paths) {
     die join("\n", @errors);
   }
-  $self->_create_and_send_zip(\@file_names_and_file_paths);
+  $self->_create_and_send_zip(\@file_names_and_file_paths, \@errors);
 }
 
 sub action_files_pdf_export {
@@ -651,10 +653,12 @@ sub action_files_pdf_export {
     }
   }
 
-  if (scalar @errors) {
+  # if nothing was found at all, show the errors as an error page;
+  # otherwise the errors go into a separate file inside the zip
+  if (scalar @errors && !scalar @file_names_and_file_paths) {
     die join("\n", @errors);
   }
-  $self->_create_and_send_zip(\@file_names_and_file_paths);
+  $self->_create_and_send_zip(\@file_names_and_file_paths, \@errors);
 }
 
 sub action_approve_payment {
@@ -1290,7 +1294,7 @@ sub get_item_cvpartnumber {
 }
 
 sub _create_and_send_zip {
-  my ($self, $file_names_and_file_paths) = validate_pos(@_,
+  my ($self, $file_names_and_file_paths, $errors) = validate_pos(@_,
     { isa => 'SL::Controller::Invoice' },
     {
       type => ARRAYREF,
@@ -1303,12 +1307,23 @@ sub _create_and_send_zip {
           return 1;
         }
       }
+    },
+    {
+      type     => ARRAYREF,
+      optional => 1,
+      default  => [],
     });
 
   my ($fh, $zipfile) = File::Temp::tempfile();
   my $zip = Archive::Zip->new();
   foreach my $file (@{$file_names_and_file_paths}) {
     $zip->addFile($file->{file_path}, $file->{file_name});
+  }
+  # records without a document (or with unreadable files) are listed in a
+  # separate file inside the zip
+  if ($errors && @{$errors}) {
+    $zip->addString(join("\n", @{$errors}) . "\n", t8('errors.txt'))
+      or die 'error adding error file to zip';
   }
   $zip->writeToFileHandle($fh) == Archive::Zip::AZ_OK() or die 'error writing zip file';
   close($fh);
