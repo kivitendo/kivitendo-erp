@@ -406,6 +406,15 @@ sub _parse_date {
   $parse_date =~ s/^[A-Z][a-z][a-z], //;
   # add missing seconds
   $parse_date =~ s/( \d\d:\d\d) /$1:00 /;
+  # %z does not accept RFC 2822 zone names like GMT/UTC, only numeric
+  # offsets; map them (unknown zones fall back to +0000 so the import
+  # does not abort)
+  my %rfc2822_zone_offset = (
+    UT => '+0000', GMT => '+0000', UTC => '+0000', Z => '+0000',
+    EST => '-0500', EDT => '-0400', CST => '-0600', CDT => '-0500',
+    MST => '-0700', MDT => '-0600', PST => '-0800', PDT => '-0700',
+  );
+  $parse_date =~ s{\s+([A-Z]{1,5})$}{ " " . ($rfc2822_zone_offset{$1} || '+0000') }e;
   my $strp = DateTime::Format::Strptime->new(
     pattern   => '%d %b %Y %H:%M:%S %z',
     time_zone => 'UTC',
