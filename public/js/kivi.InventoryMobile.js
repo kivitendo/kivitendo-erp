@@ -47,4 +47,33 @@ namespace('kivi.InventoryMobile', function(ns) {
     $.get("controller.pl", data, kivi.eval_json_result);
   };
 
+  ns.html5Qrcode;
+
+  ns.onScanSuccess = async (decodedText, decodedResult) => {
+    // stop camera
+    await ns.html5Qrcode.stop();
+
+    console.log("bb: ScanSuccess:");
+    console.log(decodedText);
+    console.log(decodedResult);
+
+    $('#ean').val(decodedText).change();
+    ns.check_part();
+  };
+
+  ns.onScanFailure = (error) => {
+    // handle scan failure, usually better to ignore and keep scanning.
+    console.warn(`Code scan error = ${error}`);
+  };
+
+  ns.startCamera = () => {
+    ns.html5Qrcode = new Html5Qrcode("EANreader",
+                                     { formatsToSupport: [ Html5QrcodeSupportedFormats.EAN_13 ] });
+
+    ns.html5Qrcode.start({ facingMode: "environment" },
+      { fps: 10, qrbox: { width: 300, height: 200 } },
+      ns.onScanSuccess, ns.onScanFailure
+    );
+  };
+
 });

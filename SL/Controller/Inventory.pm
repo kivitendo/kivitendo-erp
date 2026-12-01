@@ -650,6 +650,7 @@ sub action_transfer_select_part_mobile {
   my ($self) = @_;
 
   # load js for mobile transfer
+  $::request->layout->add_javascripts('html5-qrcode.js');
   $::request->layout->add_javascripts('kivi.InventoryMobile.js');
 
   $self->render('inventory/transfer_select_part', { }, title => t8('Transfer'));
