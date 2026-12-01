@@ -54,6 +54,7 @@ use SL::DB::Tax;
 use SL::DB::EmailJournal;
 use SL::DB::ValidityToken;
 use SL::DB::Helper::TypeDataProxy;
+use SL::SearchProfileManager;
 use SL::Helper::Flash qw(flash flash_later);
 use SL::Locale::String qw(t8);
 use SL::Presenter::Tag;
@@ -1004,6 +1005,84 @@ sub setup_ar_search_action_bar {
   $::request->layout->add_javascripts('kivi.Validator.js');
 }
 
+sub setup_search_profile_manager {
+  return SL::SearchProfileManager->new(
+    employee_id => SL::DB::Manager::Employee->current->id,
+    module      => 'ar/search',
+    config      => [
+      { type   => 'boolean',
+        fields => [ qw(open closed show_marked_as_closed show_not_mailed
+                       l_transdate l_id l_invnumber l_ordnumber l_cusordnumber l_donumber l_deliverydate
+                       l_name l_customernumber l_country l_ustid l_customer_dunning_lock
+                       l_globalprojectnumber l_globalprojectdescription l_dunning_description
+                       l_netamount l_amount l_subtotal l_paid l_due l_tax l_marge_total l_marge_percent
+                       l_department l_notes l_employee l_salesman l_charts l_taxzone l_payment_terms l_direct_debit
+                       l_shippingpoint l_shipvia l_transaction_description
+                       l_shiptoname l_shiptodepartment_1 l_shiptodepartment_2 l_shiptostreet l_shiptozipcode l_shiptocity l_shiptocountry
+                       l_items l_attachments l_documents) ] },
+      { type   => 'date',
+        fields => [ qw(transdatefrom transdateto duedatefrom duedateto datepaidfrom datepaidto insertdatefrom insertdateto) ] },
+      { type   => 'integer',
+        fields => [ qw(project_id employee_id salesman_id business_id department_id taxzone_id payment_id) ] },
+      { type   => 'text',
+        fields => [ qw(customer invnumber ordnumber cusordnumber donumber notes transaction_description fulltext
+                       parts_partnumber parts_description parts_serialnumber
+                       shippingpoint shipvia shiptoname shiptodepartment_1 shiptodepartment_2 shiptostreet
+                       shiptozipcode shiptocity shiptocountry) ] },
+    ],
+    defaults => {
+      map({ ($_ => 1) } qw(open l_transdate l_invnumber l_netamount l_amount l_paid l_name)),
+    },
+  );
+}
+
+sub load_search_profile {
+  my $manager = setup_search_profile_manager();
+
+  my $id      = ($::form->{SEARCH_PROFILE_OPTIONS} // {})->{search_profile_id};
+  my $profile = $id ? SL::DB::Manager::SearchProfile->find_by(id => $id) : $manager->get_default_profile;
+
+  $manager->load_profile(
+    profile => $profile,
+    form    => $::form,
+  );
+
+  $::form->{SEARCH_PROFILE_OPTIONS} = {
+    actions => {
+      delete => 'delete_search_profile_and_search',
+      load   => 'search', # standard `search` sub will always load selected profile
+      save   => 'save_search_profile_and_search',
+    },
+    active_search_profile => $profile,
+    search_profile_id     => $profile ? $profile->id : undef,
+    name                  => $profile ? $profile->name : undef,
+    all_search_profiles   => $manager->get_all_profiles,
+  };
+}
+
+sub save_search_profile_and_search {
+  my $manager = setup_search_profile_manager();
+  my $profile = $manager->save_profile(
+    form            => $::form,
+    name            => $::form->{SEARCH_PROFILE_OPTIONS}->{name},
+    default_profile => !!$::form->{SEARCH_PROFILE_OPTIONS}->{default_profile},
+  );
+
+  $::form->{callback} = "$::form->{script}?action=search&SEARCH_PROFILE_OPTIONS.search_profile_id=" . $profile->id;
+  $::form->redirect;
+}
+
+sub delete_search_profile_and_search {
+  my $profile_id = ($::form->{SEARCH_PROFILE_OPTIONS} // {})->{search_profile_id};
+
+  if ($profile_id) {
+    setup_search_profile_manager()->delete_profile(profile_id => $profile_id);
+  }
+
+  $::form->{callback} = "$::form->{script}?action=search";
+  $::form->redirect;
+}
+
 sub setup_ar_transactions_action_bar {
   my %params          = @_;
   my $may_edit_create = $::auth->assert('invoice_edit', 1);
@@ -1080,9 +1159,11 @@ sub search {
   # constants and subs for template
   $form->{vc_keys}   = sub { "$_[0]->{name}--$_[0]->{id}" };
 
-  $::request->layout->add_javascripts("autocomplete_project.js");
+  $::request->layout->add_javascripts("autocomplete_project.js", "kivi.SearchProfile.js");
 
   setup_ar_search_action_bar();
+
+  load_search_profile();
 
   $form->header;
   print $form->parse_html_template('ar/search', { %myconfig });

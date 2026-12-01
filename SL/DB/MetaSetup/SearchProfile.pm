@@ -13,7 +13,7 @@ __PACKAGE__->meta->columns(
   employee_id     => { type => 'integer', not_null => 1 },
   id              => { type => 'serial', not_null => 1 },
   itime           => { type => 'timestamp', default => 'now()', not_null => 1 },
-  module          => { type => 'enum', check_in => [ 'ap/search' ], db_type => 'search_profiles_module_type', not_null => 1 },
+  module          => { type => 'enum', check_in => [ 'ap/search', 'ar/search' ], db_type => 'search_profiles_module_type', not_null => 1 },
   mtime           => { type => 'timestamp' },
   name            => { type => 'text', not_null => 1 },
 );
