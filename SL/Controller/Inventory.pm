@@ -653,7 +653,7 @@ sub action_transfer_select_part_mobile {
   $::request->layout->add_javascripts('html5-qrcode.js');
   $::request->layout->add_javascripts('kivi.InventoryMobile.js');
 
-  $self->render('inventory/transfer_select_part', { }, title => t8('Transfer'));
+  $self->render('inventory/transfer_select_part');
 }
 
 sub action_transfer_check_part_mobile {
@@ -710,7 +710,6 @@ sub action_transfer_select_src_bin_mobile {
   $stocked = [grep { $_->{qty} != 0 } @$stocked];
 
   $self->render('inventory/transfer_select_src_bin', { },
-                title   => t8('Transfer'),
                 part    => $part,
                 stocked => $stocked);
 }
@@ -729,7 +728,6 @@ sub action_transfer_select_dest_bin_mobile {
   my $session_value_key = $::auth->create_unique_session_value($::form->{qtys});
 
   $self->render('inventory/transfer_select_dest_bin', { },
-                title             => t8('Transfer'),
                 part              => $part,
                 session_value_key => $session_value_key,);
 }
@@ -778,14 +776,12 @@ sub action_transfer_do_transfer_mobile {
   if ($transfer_error) {
     flash('error', $transfer_error);
     $self->render('inventory/transfer_select_dest_bin', { },
-                  title             => t8('Transfer'),
                   part              => $part,
                   session_value_key => $::form->{session_value_key});
 
   } else {
     flash('info', t8('The parts have been transferred.'));
-    $self->render('inventory/transfer_select_part', { },
-                  title => t8('Transfer'));
+    $self->render('inventory/transfer_select_part');
   }
 }
 

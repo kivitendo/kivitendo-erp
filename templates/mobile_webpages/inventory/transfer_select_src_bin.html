@@ -8,7 +8,8 @@
    <form name="transfer_form" id="transfer_form" action="controller.pl" target="_top" class="col s12">
     [% P.hidden_tag("part_id", part.id) %]
     <div class="row">
-     [% part.displayable_name | html %]  [ [% part.unit | html %] ]
+     <div class="card-panel col s12 center">[% 'Source bin' | $T8%]</div>
+     <div class="card-panel col s12">[% part.displayable_name | html %]  [ [% part.unit | html %] ]</div>
     </div>
     [%- FOREACH stock = stocked %]
     <div class="row">

@@ -9,7 +9,8 @@
     [% P.hidden_tag("part_id", part.id) %]
     [% P.hidden_tag("session_value_key", session_value_key) %]
     <div class="row">
-     [% part.displayable_name | html %]  [ [% part.unit | html %] ]
+     <div class="card-panel col s12 center">[% 'Destination bin' | $T8%]</div>
+     <div class="card-panel col s12">[% part.displayable_name | html %]  [ [% part.unit | html %] ]</div>
     </div>
     <div class="row">
      [% P.M.wh_bin_select('dummy_wh', bin_name='bin_id', 'data-validate'='required', label=LxERP.t8('Bin'), class='col s12') %]
