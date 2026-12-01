@@ -26,6 +26,11 @@ our %EXPORT_TAGS = (types => \@export_types, subs => \@export_subs);
 
 my %type_data = (
   AP_TRANSACTION_TYPE() => {
+    documents => {
+      file_object_type => 'purchase_invoice',
+      file_sources     => ['uploaded', 'created'],
+      webdav_type      => 'accounts_payable',
+    },
     text => {
       delete       => t8("The ap transaction has been deleted"),
       posted       => t8("The ap transaction has been posted"),
@@ -68,6 +73,11 @@ my %type_data = (
     },
   },
   AP_TRANSACTION_STORNO_TYPE() => {
+    documents => {
+      file_object_type => 'purchase_invoice',
+      file_sources     => ['uploaded', 'created'],
+      webdav_type      => 'accounts_payable',
+    },
     text => {
       delete       => t8("The storno ap transaction has been deleted"),
       posted       => t8("The storno ap transaction has been posted"),
@@ -110,6 +120,11 @@ my %type_data = (
     },
   },
   PURCHASE_INVOICE_TYPE() => {
+    documents => {
+      file_object_type => 'purchase_invoice',
+      file_sources     => ['uploaded', 'created'],
+      webdav_type      => 'purchase_invoice',
+    },
     text => {
       delete       => t8("The purchase invoice has been deleted"),
       posted       => t8("The purchase invoice has been posted"),
@@ -155,6 +170,11 @@ my %type_data = (
     },
   },
   PURCHASE_INVOICE_STORNO_TYPE() => {
+    documents => {
+      file_object_type => 'purchase_invoice',
+      file_sources     => ['uploaded', 'created'],
+      webdav_type      => 'purchase_invoice',
+    },
     text => {
       delete       => t8("The storno purchase invoice has been deleted"),
       posted       => t8("The storno purchase invoice has been posted"),
@@ -200,6 +220,11 @@ my %type_data = (
     },
   },
   PURCHASE_CREDIT_NOTE_TYPE() => {
+    documents => {
+      file_object_type => 'purchase_credit_note',
+      file_sources     => ['uploaded', 'created'],
+      webdav_type      => 'purchase_invoice',
+    },
     text => {
       delete       => t8("The purchase credit note has been deleted"),
       posted       => t8("The purchase credit note has been posted"),
@@ -245,6 +270,11 @@ my %type_data = (
     },
   },
   PURCHASE_CREDIT_NOTE_STORNO_TYPE() => {
+    documents => {
+      file_object_type => 'purchase_credit_note',
+      file_sources     => ['uploaded', 'created'],
+      webdav_type      => 'purchase_invoice',
+    },
     text => {
       delete       => t8("The storno purchase credit note has been deleted"),
       posted       => t8("The storno purchase credit note has been posted"),

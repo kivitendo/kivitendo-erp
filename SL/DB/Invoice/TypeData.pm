@@ -31,6 +31,11 @@ our %EXPORT_TAGS = (types => \@export_types, subs => \@export_subs);
 
 my %type_data = (
   AR_TRANSACTION_TYPE() => {
+    documents => {
+      file_object_type => 'invoice',
+      file_sources     => ['uploaded', 'created'],
+      webdav_type      => 'invoice',
+    },
     text => {
       delete       => t8("The ar transaction has been deleted"),
       posted       => t8("The ar transaction has been posted"),
@@ -73,6 +78,11 @@ my %type_data = (
     },
   },
   AR_TRANSACTION_STORNO_TYPE() => {
+    documents => {
+      file_object_type => 'invoice',
+      file_sources     => ['uploaded', 'created'],
+      webdav_type      => 'invoice',
+    },
     text => {
       delete       => t8("The storno ar transaction has been deleted"),
       posted       => t8("The storno ar transaction has been posted"),
@@ -115,6 +125,11 @@ my %type_data = (
     },
   },
   INVOICE_TYPE() => {
+    documents => {
+      file_object_type => 'invoice',
+      file_sources     => ['uploaded', 'created'],
+      webdav_type      => 'invoice',
+    },
     text => {
       delete       => t8("The invoice has been deleted"),
       posted       => t8("The invoice has been posted"),
@@ -164,6 +179,11 @@ my %type_data = (
     },
   },
   INVOICE_FOR_ADVANCE_PAYMENT_TYPE() => {
+    documents => {
+      file_object_type => 'invoice_for_advance_payment',
+      file_sources     => ['uploaded', 'created'],
+      webdav_type      => 'invoice_for_advance_payment',
+    },
     text => {
       delete       => t8("The invoice for advance payment has been deleted"),
       posted       => t8("The invoice for advance payment has been posted"),
@@ -213,6 +233,11 @@ my %type_data = (
     },
   },
   INVOICE_FOR_ADVANCE_PAYMENT_STORNO_TYPE() => {
+    documents => {
+      file_object_type => 'invoice_for_advance_payment',
+      file_sources     => ['uploaded', 'created'],
+      webdav_type      => 'invoice_for_advance_payment',
+    },
     text => {
       delete       => t8("The storno invoice for advance payment has been deleted"),
       posted       => t8("The storno invoice for advance payment has been posted"),
@@ -262,6 +287,11 @@ my %type_data = (
     },
   },
   FINAL_INVOICE_TYPE() => {
+    documents => {
+      file_object_type => 'final_invoice',
+      file_sources     => ['uploaded', 'created'],
+      webdav_type      => 'final_invoice',
+    },
     text => {
       delete       => t8("The final invoice has been deleted"),
       posted       => t8("The final invoice has been posted"),
@@ -311,6 +341,11 @@ my %type_data = (
     },
   },
   INVOICE_STORNO_TYPE() => {
+    documents => {
+      file_object_type => 'invoice',
+      file_sources     => ['uploaded', 'created'],
+      webdav_type      => 'invoice',
+    },
     text => {
       delete       => t8("The storno invoice has been deleted"),
       posted       => t8("The storno invoice has been posted"),
@@ -360,6 +395,11 @@ my %type_data = (
     },
   },
   CREDIT_NOTE_TYPE() => {
+    documents => {
+      file_object_type => 'credit_note',
+      file_sources     => ['uploaded', 'created'],
+      webdav_type      => 'credit_note',
+    },
     text => {
       delete       => t8("The credit note has been deleted"),
       posted       => t8("The credit note has been posted"),
@@ -409,6 +449,11 @@ my %type_data = (
     },
   },
   CREDIT_NOTE_STORNO_TYPE() => {
+    documents => {
+      file_object_type => 'credit_note',
+      file_sources     => ['uploaded', 'created'],
+      webdav_type      => 'credit_note',
+    },
     text => {
       delete       => t8("The storno credit note has been deleted"),
       posted       => t8("The storno credit note has been posted"),

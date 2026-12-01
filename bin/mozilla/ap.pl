@@ -56,6 +56,7 @@ use SL::DB::Tax;
 use SL::DB::EmailJournal;
 use SL::DB::ValidityToken;
 use SL::Presenter::ItemsList;
+use SL::Presenter::Tag;
 use SL::SearchProfileManager;
 use SL::Webdav;
 use SL::ZUGFeRD;
@@ -1216,7 +1217,7 @@ sub ap_transactions {
   my $report = SL::ReportGenerator->new(\%myconfig, $form);
 
   my @columns =
-    qw(transdate id type invnumber ordnumber name netamount tax amount paid datepaid
+    qw(ids transdate id type invnumber ordnumber name netamount tax amount paid datepaid
        due duedate transaction_description notes intnotes buyer employee globalprojectdescription globalprojectnumber department
        vendornumber country ustid taxzone payment_terms payment_approved charts debit_chart direct_debit
        insertdate items);
@@ -1231,6 +1232,7 @@ sub ap_transactions {
   my $href = build_std_url('action=ap_transactions', grep { $form->{$_} } @hidden_variables);
 
   my %column_defs = (
+    'ids'                     => { raw_header_data => SL::Presenter::Tag::checkbox_tag("", id => "check_all", checkall => "[data-checkall=1]"), align => 'center' },
     'transdate'               => { 'text' => $locale->text('Date'), },
     'id'                      => { 'text' => $locale->text('ID'), },
     'type'                    => { 'text' => $locale->text('Type'), },
@@ -1275,6 +1277,8 @@ sub ap_transactions {
   $form->{"l_type"} = "Y";
   map { $column_defs{$_}->{visible} = $form->{"l_${_}"} ? 1 : 0 } @columns;
 
+  $column_defs{ids}->{visible} = 'HTML';
+
   $report->set_columns(%column_defs);
   $report->set_column_order(@columns);
 
@@ -1317,6 +1321,8 @@ sub ap_transactions {
   }
 
   $report->set_options('top_info_text'        => join("\n", @options),
+                       'raw_top_info_text'    => $form->parse_html_template('ap/ap_transactions_header'),
+                       'raw_bottom_info_text' => $form->parse_html_template('ap/ap_transactions_bottom'),
                        'output_format'        => 'HTML',
                        'title'                => $form->{title},
                        'attachment_basename'  => $locale->text('vendor_invoice_list') . strftime('_%Y%m%d', localtime time),
@@ -1382,6 +1388,12 @@ sub ap_transactions {
       . "&id=" . E($ap->{id}) . "&callback=${callback}";
     }
 
+    $row->{ids} = {
+      raw_data =>  SL::Presenter::Tag::checkbox_tag("id[]", value => $ap->{id}, "data-checkall" => 1),
+      valign   => 'center',
+      align    => 'center',
+    };
+
     if ($form->{l_items}) {
       my $items = SL::DB::Manager::InvoiceItem->get_all_sorted(where => [id => $ap->{item_ids}]);
       $row->{items}->{raw_data}  = SL::Presenter::ItemsList::items_list($items)               if lc($report->{options}->{output_format}) eq 'html';
@@ -1404,7 +1416,7 @@ sub ap_transactions {
   $report->add_separator();
   $report->add_data(create_subtotal_row(\%totals, \@columns, \%column_alignment, \@subtotal_columns, 'listtotal'));
 
-  setup_ap_transactions_action_bar();
+  setup_ap_transactions_action_bar(num_rows => scalar(@{ $form->{AP} }));
   $report->generate_with_headers();
 
   $main::lxdebug->leave_sub();
@@ -1555,8 +1567,31 @@ sub setup_ap_transactions_action_bar {
   my %params          = @_;
   my $may_edit_create = $::auth->assert('ap_transactions', 1);
 
+  my $webdav_enabled = SL::DB::Default->get->webdav
+                       && SL::DB::Default->get->webdav_documents;
+  my $files_enabled  = SL::DB::Default->get->doc_storage;
+
   for my $bar ($::request->layout->get('actionbar')) {
     $bar->add(
+      combobox => [
+        action => [ $::locale->text('PDF-Export') ],
+        action => [
+          t8('WebDAV'),
+          submit   => [ '#report_form', { action => 'Invoice/webdav_pdf_export' } ],
+          checks   => [ ['kivi.check_if_entries_selected', '[name="id[]"]'] ],
+          disabled => !$webdav_enabled ? t8('WebDAV is not enabled.')
+                                       : !$params{num_rows} ? $::locale->text('The report doesn\'t contain entries.')
+                                       :                      undef,
+        ],
+        action => [
+          t8('Documents'),
+          submit   => [ '#report_form', { action => 'Invoice/files_pdf_export' } ],
+          checks   => [ ['kivi.check_if_entries_selected', '[name="id[]"]'] ],
+          disabled => !$files_enabled ? t8('No File Management enabled.')
+                                      : !$params{num_rows} ? $::locale->text('The report doesn\'t contain entries.')
+                                      :                      undef,
+        ],
+      ],
       combobox => [
         action => [ t8('Add') ],
         link => [

@@ -29,7 +29,10 @@ use SL::Presenter::Tag qw(select_tag div_tag);
 
 use SL::Helper::PrintOptions;
 
-__PACKAGE__->run_before('check_auth');
+# The PDF export actions are called from the transaction reports (ar.pl/ap.pl)
+# without a 'type' parameter, so check_auth (which needs type_data/record) must
+# not run for them. They do their own rights check in _load_records_for_pdf_export.
+__PACKAGE__->run_before('check_auth', except => [qw(files_pdf_export webdav_pdf_export)]);
 
 use Rose::Object::MakeMethods::Generic (
   scalar => [ qw(item_ids_to_delete is_custom_shipto_to_delete) ],
@@ -53,17 +56,24 @@ sub check_auth {
 }
 
 sub has_rights_through_projects {
-  my ($ids) = validate_pos(@_, {
+  my ($ids, $table) = validate_pos(@_, {
     type => ARRAYREF,
+  }, {
+    type      => SCALAR,
+    optional  => 1,
+    default   => 'ar',
+    callbacks => {
+      "is 'ar' or 'ap'" => sub { $_[0] eq 'ar' || $_[0] eq 'ap' },
+    },
   });
   return 0 unless scalar @{$ids}; # creating new invoices isn't allowed without invoice_edit
   my $current_employee = SL::DB::Manager::Employee->current;
   my $id_placeholder = join(', ', ('?') x @{$ids});
   # Count of ids where the use has no access to
   my $query = <<SQL;
-  SELECT count(id) FROM ar
+  SELECT count(id) FROM $table
   WHERE NOT EXISTS (
-    SELECT * from employee_project_invoices WHERE project_id = ar.globalproject_id and employee_id = ?
+    SELECT * from employee_project_invoices WHERE project_id = $table.globalproject_id and employee_id = ?
   ) AND id IN ($id_placeholder)
 SQL
   my ($no_access_count) = SL::DB->client->dbh->selectrow_array($query, undef, $current_employee->id, @{$ids});
@@ -546,33 +556,58 @@ sub action_unit_changed {
   $self->js->render();
 }
 
+# load the records selected in the transaction report (ar.pl or ap.pl).
+# $::form->{module} ('ar' or 'ap') tells which report the request came from,
+# as ar.id and ap.id are independent primary keys.
+sub _load_records_for_pdf_export {
+  my ($self) = @_;
+
+  my $module = $::form->{module} // 'ar';
+  die "invalid module '$module'" unless $module eq 'ar' || $module eq 'ap';
+
+  my $ids     = [ listify($::form->{id}) ];
+  my $records = $module eq 'ap'
+    ? SL::DB::Manager::PurchaseInvoice->get_all(where => [ id => $ids ])
+    : SL::DB::Manager::Invoice->get_all(where => [ id => $ids ]);
+
+  my $module_right = $module eq 'ap' ? 'ap_transactions' : 'ar_transactions';
+  if (!$::auth->assert($module_right, 1)) {
+    # no global right: need the view right of each record's type and access
+    # to all selected records through their projects
+    foreach my $record (@{$records}) {
+      $::auth->assert($record->type_data->rights('view'));
+    }
+    $::auth->assert() unless has_rights_through_projects($ids, $module);
+  }
+
+  return $records;
+}
+
 sub action_webdav_pdf_export {
   my ($self) = @_;
-  my $ids  = $::form->{id};
 
-  my $invoices = SL::DB::Manager::Invoice->get_all(where => [ id => $ids ]);
+  my $invoices = $self->_load_records_for_pdf_export();
 
   my @file_names_and_file_paths;
   my @errors;
   foreach my $invoice (@{$invoices}) {
-    my $record_type = $invoice->record_type;
-    $record_type = 'invoice' if $record_type eq 'ar_transaction';
-    $record_type = 'invoice' if $record_type eq 'invoice_storno';
     my $webdav = SL::Webdav->new(
-      type     => $record_type,
+      type     => $invoice->type_data->documents('webdav_type'),
       number   => $invoice->record_number,
     );
-    my @latest_object = $webdav->get_all_latest();
-    unless (scalar @latest_object) {
+    my @latest_objects = $webdav->get_all_latest();
+    unless (scalar @latest_objects) {
       push @errors, t8(
         "No Dokument found for record '#1'. Please deselect it or create a document it.",
         $invoice->displayable_name()
       );
       next;
     }
-    push @file_names_and_file_paths, {
-      file_name => $latest_object[0]->basename . "." . $latest_object[0]->extension,
-      file_path => $latest_object[0]->full_filedescriptor(),
+    foreach my $latest_object (@latest_objects) {
+      push @file_names_and_file_paths, {
+        file_name => $latest_object->basename . "." . $latest_object->extension,
+        file_path => $latest_object->full_filedescriptor(),
+      };
     }
   }
 
@@ -585,21 +620,16 @@ sub action_webdav_pdf_export {
 sub action_files_pdf_export {
   my ($self) = @_;
 
-  my $ids  = $::form->{id};
-
-  my $invoices = SL::DB::Manager::Invoice->get_all(where => [ id => $ids ]);
+  my $invoices = $self->_load_records_for_pdf_export();
 
   my @file_names_and_file_paths;
   my @errors;
   foreach my $invoice (@{$invoices}) {
-    my $record_type = $invoice->record_type;
-    $record_type = 'invoice' if $record_type eq 'ar_transaction';
-    $record_type = 'invoice' if $record_type eq 'invoice_storno';
     my @file_objects = SL::File->get_all(
-      object_type => $record_type,
+      object_type => $invoice->type_data->documents('file_object_type'),
       object_id   => $invoice->id,
       file_type   => 'document',
-      source      => 'created',
+      source      => $invoice->type_data->documents('file_sources'),
     );
 
     unless (scalar @file_objects) {

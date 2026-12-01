@@ -35,6 +35,10 @@ sub rights {
   _via("get3", [ "rights" ], @_);
 }
 
+sub documents {
+  _via("get3", [ "documents" ], @_);
+}
+
 sub workflow {
   _via("get3", [ "workflow" ], @_);
 }
