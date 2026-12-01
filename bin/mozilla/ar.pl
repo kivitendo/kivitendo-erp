@@ -53,6 +53,7 @@ use SL::DB::RecordTemplate;
 use SL::DB::Tax;
 use SL::DB::EmailJournal;
 use SL::DB::ValidityToken;
+use SL::DB::Helper::TypeDataProxy;
 use SL::Helper::Flash qw(flash flash_later);
 use SL::Locale::String qw(t8);
 use SL::Presenter::Tag;
@@ -1134,7 +1135,7 @@ sub ar_transactions {
     transaction_description notes salesman employee shippingpoint shipvia
     marge_total marge_percent globalprojectdescription globalprojectnumber customernumber country
     ustid taxzone payment_terms charts customertype direct_debit
-    dunning_description department attachments items customer_dunning_lock
+    dunning_description department attachments documents items customer_dunning_lock
     shiptoname shiptodepartment_1 shiptodepartment_2 shiptostreet
     shiptozipcode shiptocity shiptocountry
   );
@@ -1200,6 +1201,7 @@ sub ar_transactions {
     'department'              => { 'text' => $locale->text('Department'), },
     dunning_description       => { 'text' => $locale->text('Dunning level'), },
     attachments               => { 'text' => $locale->text('Attachments'), },
+    documents                 => { 'text' => $locale->text('Documents'), },
     items                     => { 'text' => $locale->text('Positions'), },
     customer_dunning_lock     => { 'text' => $locale->text('Dunning lock'), },
     shiptoname                => { 'text' => $locale->text('Name (Shipping)'), },
@@ -1381,9 +1383,10 @@ sub ar_transactions {
     $subtotals{marge_percent} = $subtotals{netamount} ? ($subtotals{marge_total} * 100 / $subtotals{netamount}) : 0;
     $totals{marge_percent}    = $totals{netamount}    ? ($totals{marge_total}    * 100 / $totals{netamount}   ) : 0;
 
-    # Preserve $ar->{type} before changing it to the abbreviation letter for
-    # getting files from file management below.
+    # Preserve $ar->{type} and $ar->{record_type} before changing it to the
+    # abbreviation letter for getting files from file management below.
     $ar->{object_type} = $ar->{type};
+    $ar->{file_record_type} = $ar->{record_type} || $ar->{type} || 'invoice';
 
     my $is_storno  = $ar->{storno} &&  $ar->{storno_id};
     my $has_storno = $ar->{storno} && !$ar->{storno_id};
@@ -1447,6 +1450,23 @@ sub ar_transactions {
         $row->{attachments} = { };
       }
 
+    }
+
+    if ($::instance_conf->get_doc_storage && $form->{l_documents}) {
+      # object type and sources come from the type data, consistent with the
+      # PDF export (Invoice/files_pdf_export)
+      my $type_data = SL::DB::Helper::TypeDataProxy->new('SL::DB::Invoice', $ar->{file_record_type});
+      my @files     = SL::File->get_all(object_id   => $ar->{id},
+                                        object_type => $type_data->documents('file_object_type'),
+                                        file_type   => 'document',
+                                        source      => $type_data->documents('file_sources'),);
+      if (scalar @files) {
+        my $html          = join '<br>', map { SL::Presenter::FileObject::file_object($_) } @files;
+        my $text          = join "\n",   map { $_->file_name                              } @files;
+        $row->{documents} = { 'raw_data' => $html, data => $text };
+      } else {
+        $row->{documents} = { };
+      }
     }
 
     if ($form->{l_items}) {

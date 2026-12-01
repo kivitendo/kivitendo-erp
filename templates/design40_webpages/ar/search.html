@@ -338,6 +338,11 @@
     [% END-%]
     </div>
     <div>
+    [% IF INSTANCE_CONF.get_doc_storage -%]
+      <input name="l_documents" id="l_documents" type="checkbox" value="Y"><label for="l_documents">[% 'Documents' | $T8 %]</label>
+    [% END-%]
+    </div>
+    <div>
       <input name="l_items" id="l_items" type="checkbox" value="Y"><label for="l_items">[% 'Positions' | $T8 %]</label>
     </div>
   </div>

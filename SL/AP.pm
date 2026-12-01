@@ -558,7 +558,7 @@ sub ap_transactions {
     qq|SELECT a.id, a.invnumber, a.transdate, a.duedate, a.amount, a.paid, | .
     qq{  a.ordnumber, v.name, a.invoice, a.netamount, a.datepaid, a.notes || a.notes_bottom as notes, } .
     qq|  a.intnotes, a.globalproject_id, a.storno, a.storno_id, a.direct_debit, | .
-    qq|  a.transaction_description, a.itime::DATE AS insertdate, | .
+    qq|  a.transaction_description, a.itime::DATE AS insertdate, a.record_type, | .
     qq|  pr.projectnumber AS globalprojectnumber, | .
     qq|  pr.description   AS globalprojectdescription, | .
     qq|  e.name AS employee, eb.name AS buyer, | .

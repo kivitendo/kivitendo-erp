@@ -521,7 +521,7 @@ sub ar_transactions {
     qq|  a.shippingpoint, a.storno, a.storno_id, a.globalproject_id, | .
     qq|  a.marge_total, a.marge_percent, | .
     qq|  a.transaction_description, a.direct_debit, | .
-    qq|  a.type, | .
+    qq|  a.type, a.record_type, | .
     qq|  pr.projectnumber AS globalprojectnumber, | .
     qq|  pr.description   AS globalprojectdescription, | .
     qq|  c.name, c.customernumber, c.ustid, b.description as customertype, | .

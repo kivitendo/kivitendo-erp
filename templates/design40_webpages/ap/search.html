@@ -222,6 +222,14 @@
     <div>
       [% P.checkbox_tag('l_items', label=LxERP.t8('Positions'), value='Y', checked=l_items, for_submit=1) %]
     </div>
+    [% IF INSTANCE_CONF.get_doc_storage -%]
+    <div>
+      [% P.checkbox_tag('l_attachments', label=LxERP.t8('Attachments'), value='Y', checked=l_attachments, for_submit=1) %]
+    </div>
+    <div>
+      [% P.checkbox_tag('l_documents', label=LxERP.t8('Documents'), value='Y', checked=l_documents, for_submit=1) %]
+    </div>
+    [% END-%]
   </div>
 
   <div class="list col">

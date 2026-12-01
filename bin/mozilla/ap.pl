@@ -55,6 +55,7 @@ use SL::DB::RecordTemplate;
 use SL::DB::Tax;
 use SL::DB::EmailJournal;
 use SL::DB::ValidityToken;
+use SL::DB::Helper::TypeDataProxy;
 use SL::Presenter::ItemsList;
 use SL::Presenter::Tag;
 use SL::SearchProfileManager;
@@ -1220,7 +1221,7 @@ sub ap_transactions {
     qw(ids transdate id type invnumber ordnumber name netamount tax amount paid datepaid
        due duedate transaction_description notes intnotes buyer employee globalprojectdescription globalprojectnumber department
        vendornumber country ustid taxzone payment_terms payment_approved charts debit_chart direct_debit
-       insertdate items);
+       insertdate attachments documents items);
 
   my @hidden_variables = map { "l_${_}" } @columns;
   push @hidden_variables, "l_subtotal", qw(open closed vendor invnumber ordnumber transaction_description notes intnotes project_id
@@ -1264,6 +1265,8 @@ sub ap_transactions {
     'debit_chart'             => { 'text' => $locale->text('Debit Account'), },
     'direct_debit'            => { 'text' => $locale->text('direct debit'), },
     'insertdate'              => { 'text' => $locale->text('Insert Date'), },
+    'attachments'             => { 'text' => $locale->text('Attachments'), },
+    'documents'               => { 'text' => $locale->text('Documents'), },
     'items'                   => { 'text' => $locale->text('Positions'), },
   );
 
@@ -1347,6 +1350,10 @@ sub ap_transactions {
     $ap->{tax} = $ap->{amount} - $ap->{netamount};
     $ap->{due} = $ap->{amount} - $ap->{paid};
 
+    # Preserve $ap->{record_type} before $ap->{type} is changed to the
+    # abbreviation letter below, for getting files from file management.
+    $ap->{file_record_type} = $ap->{record_type} || 'purchase_invoice';
+
     map { $subtotals{$_} += $ap->{$_};
           $totals{$_}    += $ap->{$_} } @subtotal_columns;
 
@@ -1393,6 +1400,41 @@ sub ap_transactions {
       valign   => 'center',
       align    => 'center',
     };
+
+    if ($::instance_conf->get_doc_storage && ($form->{l_attachments} || $form->{l_documents})) {
+      # object type and sources come from the type data, consistent with the
+      # PDF export (Invoice/files_pdf_export); note that files.object_type is
+      # an enum without e.g. ap_transaction, hence the mapping
+      my $type_data        = SL::DB::Helper::TypeDataProxy->new('SL::DB::PurchaseInvoice', $ap->{file_record_type});
+      my $file_object_type = $type_data->documents('file_object_type');
+
+      if ($form->{l_attachments}) {
+        my @files = SL::File->get_all_versions(object_id   => $ap->{id},
+                                               object_type => $file_object_type,
+                                               file_type   => 'attachment',);
+        if (scalar @files) {
+          my $html            = join '<br>', map { SL::Presenter::FileObject::file_object($_) } @files;
+          my $text            = join "\n",   map { $_->file_name                              } @files;
+          $row->{attachments} = { 'raw_data' => $html, data => $text };
+        } else {
+          $row->{attachments} = { };
+        }
+      }
+
+      if ($form->{l_documents}) {
+        my @files = SL::File->get_all(object_id   => $ap->{id},
+                                      object_type => $file_object_type,
+                                      file_type   => 'document',
+                                      source      => $type_data->documents('file_sources'),);
+        if (scalar @files) {
+          my $html          = join '<br>', map { SL::Presenter::FileObject::file_object($_) } @files;
+          my $text          = join "\n",   map { $_->file_name                              } @files;
+          $row->{documents} = { 'raw_data' => $html, data => $text };
+        } else {
+          $row->{documents} = { };
+        }
+      }
+    }
 
     if ($form->{l_items}) {
       my $items = SL::DB::Manager::InvoiceItem->get_all_sorted(where => [id => $ap->{item_ids}]);
