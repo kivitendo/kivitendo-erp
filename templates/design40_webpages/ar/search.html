@@ -18,11 +18,11 @@
       <tbody>
         <tr>
           <th><label for="open">[% 'Open' | $T8 %]</label></th>
-          <td><input name="open" id="open" type="checkbox" value="Y" checked></td>
+          <td>[% P.checkbox_tag('open', value='Y', checked=open, for_submit=1) %]</td>
         </tr>
         <tr>
           <th><label for="closed">[% 'Closed' | $T8 %]</label></th>
-          <td><input name="closed" id="closed" type="checkbox" value="Y"></td>
+          <td>[% P.checkbox_tag('closed', value='Y', checked=closed, for_submit=1) %]</td>
         </tr>
         <tr>
           <th class="caption" colspan="2">[% 'Customer' | $T8 %]</th>
@@ -33,11 +33,11 @@
         </tr>
         <tr>
           <th>[% 'Contact Person' | $T8 %]</th>
-          <td>[% L.input_tag("cp_name", '') %]</td>
+          <td>[% L.input_tag("cp_name", cp_name) %]</td>
         </tr>
         <tr>
           <th>[% 'Department' | $T8 %]</th>
-          <td>[% L.select_tag('department_id', ALL_DEPARTMENTS, title_key = 'description', with_empty = 1) %]</td>
+          <td>[% L.select_tag('department_id', ALL_DEPARTMENTS, title_key = 'description', with_empty = 1, default = department_id) %]</td>
         </tr>
         [% IF CT_CUSTOM_VARIABLES.size %]
           [% CT_CUSTOM_VARIABLES_FILTER_CODE %]
@@ -51,42 +51,42 @@
       <tbody>
         <tr>
           <th>[% 'Employee' | $T8 %]</th>
-          <td>[% L.select_tag('employee_id', ALL_EMPLOYEES, title_key = 'safe_name', with_empty = 1) %]</td>
+          <td>[% L.select_tag('employee_id', ALL_EMPLOYEES, title_key = 'safe_name', with_empty = 1, default = employee_id) %]</td>
         </tr>
         <tr>
           <th>[% 'Salesman' | $T8 %]</th>
-          <td>[% L.select_tag('salesman_id', ALL_EMPLOYEES, title_key = 'safe_name', with_empty = 1) %]</td>
+          <td>[% L.select_tag('salesman_id', ALL_EMPLOYEES, title_key = 'safe_name', with_empty = 1, default = salesman_id) %]</td>
         </tr>
         <tr>
           <th class="caption" colspan="2">[% 'Miscellaneous' | $T8 %]</th>
         </tr>
         <tr>
           <th>[% 'Full Text' | $T8 %]</th>
-          <td>[% L.input_tag('fulltext', '') %]</td>
+          <td>[% L.input_tag('fulltext', fulltext) %]</td>
         </tr>
         <tr>
           <th>[% 'Transaction description' | $T8 %]</th>
-          <td>[% L.input_tag("transaction_description", "") %]</td>
+          <td>[% L.input_tag("transaction_description", transaction_description) %]</td>
         </tr>
         <tr>
           <th>[% 'Payment Term' | $T8 %]</th>
-          <td>[% L.select_tag('payment_id', ALL_PAYMENT_TERMS, title_key = 'description', with_empty = 1) %]</td>
+          <td>[% L.select_tag('payment_id', ALL_PAYMENT_TERMS, title_key = 'description', with_empty = 1, default = payment_id) %]</td>
         </tr>
         <tr>
           <th>[% 'Notes' | $T8 %]</th>
-          <td>[% L.input_tag("notes", "") %]</td>
+          <td>[% L.input_tag("notes", notes) %]</td>
         </tr>
         <tr>
           <th>[% 'Part Description' | $T8 %]</th>
-          <td>[% L.input_tag("parts_description", "") %]</td>
+          <td>[% L.input_tag("parts_description", parts_description) %]</td>
         </tr>
         <tr>
           <th>[% 'Part Number' | $T8 %]</th>
-          <td>[% L.input_tag("parts_partnumber", "") %]</td>
+          <td>[% L.input_tag("parts_partnumber", parts_partnumber) %]</td>
         </tr>
         <tr>
           <th>[% 'Serial Number' | $T8 %]</th>
-          <td>[% L.input_tag("parts_serialnumber", "") %]</td>
+          <td>[% L.input_tag("parts_serialnumber", parts_serialnumber) %]</td>
         </tr>
       </tbody>
     </table>
@@ -97,15 +97,15 @@
       <tbody>
         <tr>
           <th>[% 'Invoice Number' | $T8 %]</th>
-          <td>[% L.input_tag("invnumber", "") %]</td>
+          <td>[% L.input_tag("invnumber", invnumber) %]</td>
         </tr>
         <tr>
           <th>[% 'Order Number' | $T8 %]</th>
-          <td>[% L.input_tag("ordnumber", "") %]</td>
+          <td>[% L.input_tag("ordnumber", ordnumber) %]</td>
         </tr>
         <tr>
           <th>[% 'Customer Order Number' | $T8 %]</th>
-          <td>[% L.input_tag("cusordnumber", "") %]</td>
+          <td>[% L.input_tag("cusordnumber", cusordnumber) %]</td>
         </tr>
         <tr>
           <th>[% 'Project Number' | $T8 %]</th>
@@ -114,42 +114,42 @@
         [% IF ALL_BUSINESS_TYPES.as_list.size > 0 %]
           <tr>
             <th>[% 'Customer type' | $T8 %]</th>
-            <td>[% L.select_tag("business_id", ALL_BUSINESS_TYPES, with_empty=1, title_key="description") %]</td>
+            <td>[% L.select_tag("business_id", ALL_BUSINESS_TYPES, with_empty=1, title_key="description", default = business_id) %]</td>
           </tr>
         [% END %]
         <tr>
           <th>[% 'Show only marked as paid invoices' | $T8 %]</th>
-          <td>[% L.checkbox_tag('show_marked_as_closed') %]</td>
+          <td>[% P.checkbox_tag('show_marked_as_closed', value='Y', checked=show_marked_as_closed, for_submit=1) %]</td>
         </tr>
         [% IF INSTANCE_CONF.get_email_journal %]
         <tr>
           <th>[% 'Show only not mailed invoices' | $T8 %]</th>
-          <td>[% L.checkbox_tag('show_not_mailed') %]</td>
+          <td>[% P.checkbox_tag('show_not_mailed', value='Y', checked=show_not_mailed, for_submit=1) %]</td>
         </tr>
         [% END %]
         <tr>
           <th>[% 'Invoice Date' | $T8 %]</th>
-          <td> [% L.date_tag('transdatefrom') %] [% 'Bis' | $T8 %] [% L.date_tag('transdateto') %] </td>
+          <td> [% L.date_tag('transdatefrom', transdatefrom) %] [% 'Bis' | $T8 %] [% L.date_tag('transdateto', transdateto) %] </td>
         </tr>
         <tr>
           <th>[% 'Due Date' | $T8 %]</th>
-          <td> [% L.date_tag('duedatefrom') %] [% 'Bis' | $T8 %] [% L.date_tag('duedateto') %] </td>
+          <td> [% L.date_tag('duedatefrom', duedatefrom) %] [% 'Bis' | $T8 %] [% L.date_tag('duedateto', duedateto) %] </td>
         </tr>
         <tr>
         <th>[% 'Date Paid' | $T8 %]</th>
          <td>
-          [% L.date_tag('datepaidfrom') %]
+          [% L.date_tag('datepaidfrom', datepaidfrom) %]
           [% 'Bis' | $T8 %]
-          [% L.date_tag('datepaidto') %]
+          [% L.date_tag('datepaidto', datepaidto) %]
          </td>
         </tr>
         <tr>
           <th>[% 'Insert Date' | $T8 %]</th>
-          <td>[% L.date_tag('insertdatefrom') %] [% 'Bis' | $T8 %] [% L.date_tag('insertdateto') %]</td>
+          <td>[% L.date_tag('insertdatefrom', insertdatefrom) %] [% 'Bis' | $T8 %] [% L.date_tag('insertdateto', insertdateto) %]</td>
         </tr>
         <tr>
          <th>[% 'Steuersatz' | $T8 %]</th>
-         <td>[% L.select_tag('taxzone_id', ALL_TAXZONES, with_empty=1, title_key='description') %]</td>
+         <td>[% L.select_tag('taxzone_id', ALL_TAXZONES, with_empty=1, title_key='description', default = taxzone_id) %]</td>
         </tr>
       </tbody>
     </table>
@@ -160,31 +160,31 @@
       <tbody>
         <tr>
           <th>[% 'Name' | $T8 %]</th>
-          <td>[% L.input_tag("shiptoname", "") %]</td>
+          <td>[% L.input_tag("shiptoname", shiptoname) %]</td>
         </tr>
         <tr>
           <th>[% 'Department 1' | $T8 %]</th>
-          <td>[% L.input_tag("shiptodepartment_1", "") %]</td>
+          <td>[% L.input_tag("shiptodepartment_1", shiptodepartment_1) %]</td>
         </tr>
         <tr>
           <th>[% 'Department 2' | $T8 %]</th>
-          <td>[% L.input_tag("shiptodepartment_2", "") %]</td>
+          <td>[% L.input_tag("shiptodepartment_2", shiptodepartment_2) %]</td>
         </tr>
         <tr>
           <th>[% 'Street' | $T8 %]</th>
-          <td>[% L.input_tag("shiptostreet", "") %]</td>
+          <td>[% L.input_tag("shiptostreet", shiptostreet) %]</td>
         </tr>
         <tr>
           <th>[% 'Zipcode' | $T8 %]</th>
-          <td>[% L.input_tag("shiptozipcode", "") %]</td>
+          <td>[% L.input_tag("shiptozipcode", shiptozipcode) %]</td>
         </tr>
         <tr>
           <th>[% 'City' | $T8 %]</th>
-          <td>[% L.input_tag("shiptocity", "") %]</td>
+          <td>[% L.input_tag("shiptocity", shiptocity) %]</td>
         </tr>
         <tr>
           <th>[% 'Country' | $T8 %]</th>
-          <td>[% P.country.picker("shiptocountry_id", "", with_empty = 1, class = 'wi-normal') %]</td>
+          <td>[% P.country.picker("shiptocountry_id", shiptocountry_id, with_empty = 1, class = 'wi-normal') %]</td>
         </tr>
       </tbody>
     </table>
@@ -196,167 +196,167 @@
   <div class="list col">
     <h4>[% 'Status' | $T8 %]</h4>
     <div>
-      <input name="l_dunning_description" id="l_dunning_description" type="checkbox"><label for="l_dunning_description">[% 'Dunning level' | $T8 %]</label>
+      [% P.checkbox_tag('l_dunning_description', value='Y', checked=l_dunning_description, for_submit=1) %]<label for="l_dunning_description">[% 'Dunning level' | $T8 %]</label>
     </div>
   </div>
   <div class="list col">
     <h4>[% 'Numbers' | $T8 %]</h4>
     <div>
-      <input name="l_id" id="l_id" type="checkbox"><label for="l_id">[% 'ID' | $T8 %]</label>
+      [% P.checkbox_tag('l_id', value='Y', checked=l_id, for_submit=1) %]<label for="l_id">[% 'ID' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_invnumber" id="l_invnumber" type="checkbox" checked><label for="l_invnumber">[% 'Invoice Number' | $T8 %]</label>
+      [% P.checkbox_tag('l_invnumber', value='Y', checked=l_invnumber, for_submit=1) %]<label for="l_invnumber">[% 'Invoice Number' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_ordnumber" id="l_ordnumber" type="checkbox"><label for="l_ordnumber">[% 'Order Number' | $T8 %]</label>
+      [% P.checkbox_tag('l_ordnumber', value='Y', checked=l_ordnumber, for_submit=1) %]<label for="l_ordnumber">[% 'Order Number' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_globalprojectnumber" id="l_globalprojectnumber" type="checkbox"><label for="l_globalprojectnumber">[% 'Document Project Number' | $T8 %]</label>
+      [% P.checkbox_tag('l_globalprojectnumber', value='Y', checked=l_globalprojectnumber, for_submit=1) %]<label for="l_globalprojectnumber">[% 'Document Project Number' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_globalprojectdescription" id="l_globalprojectdescription" type="checkbox"><label for="l_globalprojectdescription">[% 'Document Project Description' | $T8 %]</label>
+      [% P.checkbox_tag('l_globalprojectdescription', value='Y', checked=l_globalprojectdescription, for_submit=1) %]<label for="l_globalprojectdescription">[% 'Document Project Description' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_cusordnumber" id="l_cusordnumber" type="checkbox"><label for="l_cusordnumber">[% 'Customer Order Number' | $T8 %]</label>
+      [% P.checkbox_tag('l_cusordnumber', value='Y', checked=l_cusordnumber, for_submit=1) %]<label for="l_cusordnumber">[% 'Customer Order Number' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_ustid" id="l_ustid" type="checkbox"><label for="l_ustid">[% 'USt-IdNr.' | $T8 %]</label>
+      [% P.checkbox_tag('l_ustid', value='Y', checked=l_ustid, for_submit=1) %]<label for="l_ustid">[% 'USt-IdNr.' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_donumber" id="l_donumber" class=checkbox type=checkbox value=Y><label for="l_donumber">[% 'Delivery Order Number' | $T8 %]</label>
+      [% P.checkbox_tag('l_donumber', value='Y', checked=l_donumber, for_submit=1) %]<label for="l_donumber">[% 'Delivery Order Number' | $T8 %]</label>
     </div>
   </div>
   <div class="list col">
     <h4>[% 'Date' | $T8 %]</h4>
     <div>
-      <input name="l_transdate" id="l_transdate" type="checkbox" checked><label for="l_transdate">[% 'Invoice Date' | $T8 %]</label>
+      [% P.checkbox_tag('l_transdate', value='Y', checked=l_transdate, for_submit=1) %]<label for="l_transdate">[% 'Invoice Date' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_datepaid" id="l_datepaid" type="checkbox"><label for="l_datepaid">[% 'Date Paid' | $T8 %]</label>
+      [% P.checkbox_tag('l_datepaid', value='Y', checked=l_datepaid, for_submit=1) %]<label for="l_datepaid">[% 'Date Paid' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_duedate" id="l_duedate" type="checkbox"><label for="l_duedate">[% 'Due Date' | $T8 %]</label>
+      [% P.checkbox_tag('l_duedate', value='Y', checked=l_duedate, for_submit=1) %]<label for="l_duedate">[% 'Due Date' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_deliverydate" id="l_deliverydate" class=checkbox type=checkbox value=Y><label for="l_deliverydate">[% 'Delivery Date' | $T8 %]</label>
+      [% P.checkbox_tag('l_deliverydate', value='Y', checked=l_deliverydate, for_submit=1) %]<label for="l_deliverydate">[% 'Delivery Date' | $T8 %]</label>
     </div>
   </div>
   <div class="list col">
     <h4>[% 'Customer' | $T8 %]</h4>
     <div>
-      <input name="l_name" id="l_name" type="checkbox" checked><label for="l_name">[% 'Customer' | $T8 %]</label>
+      [% P.checkbox_tag('l_name', value='Y', checked=l_name, for_submit=1) %]<label for="l_name">[% 'Customer' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_customernumber" id="l_customernumber" type="checkbox"><label for="l_customernumber">[% 'Customer Number' | $T8 %]</label>
+      [% P.checkbox_tag('l_customernumber', value='Y', checked=l_customernumber, for_submit=1) %]<label for="l_customernumber">[% 'Customer Number' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_country" id="l_country" type="checkbox"><label for="l_country">[% 'Country' | $T8 %]</label>
+      [% P.checkbox_tag('l_country', value='Y', checked=l_country, for_submit=1) %]<label for="l_country">[% 'Country' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_customer_dunning_lock" id="l_customer_dunning_lock" type="checkbox"><label for="l_customer_dunning_lock">[% 'Dunning lock' | $T8 %]</label>
+      [% P.checkbox_tag('l_customer_dunning_lock', value='Y', checked=l_customer_dunning_lock, for_submit=1) %]<label for="l_customer_dunning_lock">[% 'Dunning lock' | $T8 %]</label>
     </div>
   </div>
   <div class="list col">
     <h4>[% 'Shipping Address' | $T8 %]</h4>
     <div>
-      <input name="l_shiptoname" id="l_shiptoname" type="checkbox"><label for="l_shiptoname">[% 'Name' | $T8 %]</label>
+      [% P.checkbox_tag('l_shiptoname', value='Y', checked=l_shiptoname, for_submit=1) %]<label for="l_shiptoname">[% 'Name' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_shiptodepartment_1" id="l_shiptodepartment_1" type="checkbox"><label for="l_shiptodepartment_1">[% 'Department 1' | $T8 %]</label>
+      [% P.checkbox_tag('l_shiptodepartment_1', value='Y', checked=l_shiptodepartment_1, for_submit=1) %]<label for="l_shiptodepartment_1">[% 'Department 1' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_shiptodepartment_2" id="l_shiptodepartment_2" type="checkbox"><label for="l_shiptodepartment_2">[% 'Department 2' | $T8 %]</label>
+      [% P.checkbox_tag('l_shiptodepartment_2', value='Y', checked=l_shiptodepartment_2, for_submit=1) %]<label for="l_shiptodepartment_2">[% 'Department 2' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_shiptostreet" id="l_shiptostreet" type="checkbox"><label for="l_shiptostreet">[% 'Street' | $T8 %]</label>
+      [% P.checkbox_tag('l_shiptostreet', value='Y', checked=l_shiptostreet, for_submit=1) %]<label for="l_shiptostreet">[% 'Street' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_shiptozipcode" id="l_shiptozipcode" type="checkbox"><label for="l_shiptozipcode">[% 'Zipcode' | $T8 %]</label>
+      [% P.checkbox_tag('l_shiptozipcode', value='Y', checked=l_shiptozipcode, for_submit=1) %]<label for="l_shiptozipcode">[% 'Zipcode' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_shiptocity" id="l_shiptocity" type="checkbox"><label for="l_shiptocity">[% 'City' | $T8 %]</label>
+      [% P.checkbox_tag('l_shiptocity', value='Y', checked=l_shiptocity, for_submit=1) %]<label for="l_shiptocity">[% 'City' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_shiptocountry" id="l_shiptocountry" type="checkbox"><label for="l_shiptocountry">[% 'Country' | $T8 %]</label>
+      [% P.checkbox_tag('l_shiptocountry', value='Y', checked=l_shiptocountry, for_submit=1) %]<label for="l_shiptocountry">[% 'Country' | $T8 %]</label>
     </div>
   </div>
   <div class="list col">
     <h4>[% 'Amounts' | $T8 %]</h4>
     <div>
-      <input name="l_netamount" id="l_netamount" type="checkbox" value="Y" checked><label for="l_netamount">[% 'Amount' | $T8 %]</label>
+      [% P.checkbox_tag('l_netamount', value='Y', checked=l_netamount, for_submit=1) %]<label for="l_netamount">[% 'Amount' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_amount" id="l_amount" type="checkbox" value="Y" checked><label for="l_amount">[% 'Total' | $T8 %]</label>
+      [% P.checkbox_tag('l_amount', value='Y', checked=l_amount, for_submit=1) %]<label for="l_amount">[% 'Total' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_subtotal" id="l_subtotal" type="checkbox"><label for="l_subtotal">[% 'Subtotal' | $T8 %]</label>
+      [% P.checkbox_tag('l_subtotal', value='Y', checked=l_subtotal, for_submit=1) %]<label for="l_subtotal">[% 'Subtotal' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_paid" id="l_paid" type="checkbox" checked><label for="l_paid">[% 'Paid' | $T8 %]</label>
+      [% P.checkbox_tag('l_paid', value='Y', checked=l_paid, for_submit=1) %]<label for="l_paid">[% 'Paid' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_due" id="l_due" type="checkbox"><label for="l_due">[% 'Amount Due' | $T8 %]</label>
+      [% P.checkbox_tag('l_due', value='Y', checked=l_due, for_submit=1) %]<label for="l_due">[% 'Amount Due' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_marge_total" id="l_marge_total" type="checkbox"><label for="l_marge_total">[% 'Ertrag' | $T8 %]</label>
+      [% P.checkbox_tag('l_marge_total', value='Y', checked=l_marge_total, for_submit=1) %]<label for="l_marge_total">[% 'Ertrag' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_marge_percent" id="l_marge_percent" type="checkbox"><label for="l_marge_percent">[% 'Ertrag prozentual' | $T8 %]</label>
+      [% P.checkbox_tag('l_marge_percent', value='Y', checked=l_marge_percent, for_submit=1) %]<label for="l_marge_percent">[% 'Ertrag prozentual' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_tax" id="l_tax" type="checkbox"><label for="l_tax">[% 'Tax' | $T8 %]</label>
+      [% P.checkbox_tag('l_tax', value='Y', checked=l_tax, for_submit=1) %]<label for="l_tax">[% 'Tax' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_taxzone" id="l_taxzone" type="checkbox"><label for="l_taxzone">[% 'Steuersatz' | $T8 %]</label>
+      [% P.checkbox_tag('l_taxzone', value='Y', checked=l_taxzone, for_submit=1) %]<label for="l_taxzone">[% 'Steuersatz' | $T8 %]</label>
     </div>
   </div>
   <div class="list col">
     <h4>[% 'Miscellaneous' | $T8 %]</h4>
     <div>
-      <input name="l_department" id="l_department" type="checkbox"><label for="l_department">[% 'Department' | $T8 %]</label>
+      [% P.checkbox_tag('l_department', value='Y', checked=l_department, for_submit=1) %]<label for="l_department">[% 'Department' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_notes" id="l_notes" type="checkbox"><label for="l_notes">[% 'Notes' | $T8 %]</label>
+      [% P.checkbox_tag('l_notes', value='Y', checked=l_notes, for_submit=1) %]<label for="l_notes">[% 'Notes' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_shippingpoint" id="l_shippingpoint" type="checkbox"><label for="l_shippingpoint">[% 'Shipping Point' | $T8 %]</label>
+      [% P.checkbox_tag('l_shippingpoint', value='Y', checked=l_shippingpoint, for_submit=1) %]<label for="l_shippingpoint">[% 'Shipping Point' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_shipvia" id="l_shipvia" type="checkbox"><label for="l_shipvia">[% 'Ship via' | $T8 %]</label>
+      [% P.checkbox_tag('l_shipvia', value='Y', checked=l_shipvia, for_submit=1) %]<label for="l_shipvia">[% 'Ship via' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_transaction_description" id="l_transaction_description" type="checkbox"><label for="l_transaction_description">[% 'Transaction description' | $T8 %]</label>
+      [% P.checkbox_tag('l_transaction_description', value='Y', checked=l_transaction_description, for_submit=1) %]<label for="l_transaction_description">[% 'Transaction description' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_payment_terms" id="l_payment_terms" type="checkbox"><label for="l_payment_terms">[% 'Payment Terms' | $T8 %]</label>
+      [% P.checkbox_tag('l_payment_terms', value='Y', checked=l_payment_terms, for_submit=1) %]<label for="l_payment_terms">[% 'Payment Terms' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_charts" id="l_charts" type="checkbox"><label for="l_charts">[% 'Chart' | $T8 %]</label>
+      [% P.checkbox_tag('l_charts', value='Y', checked=l_charts, for_submit=1) %]<label for="l_charts">[% 'Chart' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_direct_debit" id="l_direct_debit" type="checkbox"><label for="l_direct_debit">[% 'direct debit' | $T8 %]</label>
+      [% P.checkbox_tag('l_direct_debit', value='Y', checked=l_direct_debit, for_submit=1) %]<label for="l_direct_debit">[% 'direct debit' | $T8 %]</label>
     </div>
     <div>
     [% IF INSTANCE_CONF.get_doc_storage -%]
-      <input name="l_attachments" id="l_attachments" type="checkbox" value="Y"><label for="l_attachments">[% 'Attachments' | $T8 %]</label>
+      [% P.checkbox_tag('l_attachments', value='Y', checked=l_attachments, for_submit=1) %]<label for="l_attachments">[% 'Attachments' | $T8 %]</label>
     [% END-%]
     </div>
     <div>
     [% IF INSTANCE_CONF.get_doc_storage -%]
-      <input name="l_documents" id="l_documents" type="checkbox" value="Y"><label for="l_documents">[% 'Documents' | $T8 %]</label>
+      [% P.checkbox_tag('l_documents', value='Y', checked=l_documents, for_submit=1) %]<label for="l_documents">[% 'Documents' | $T8 %]</label>
     [% END-%]
     </div>
     <div>
-      <input name="l_items" id="l_items" type="checkbox" value="Y"><label for="l_items">[% 'Positions' | $T8 %]</label>
+      [% P.checkbox_tag('l_items', value='Y', checked=l_items, for_submit=1) %]<label for="l_items">[% 'Positions' | $T8 %]</label>
     </div>
   </div>
   <div class="list col">
     <h4>[% 'Employee' | $T8 %]</h4>
     <div>
-      <input name="l_salesman" id="l_salesman" type="checkbox"><label for="l_salesman">[% 'Salesperson' | $T8 %]</label>
+      [% P.checkbox_tag('l_salesman', value='Y', checked=l_salesman, for_submit=1) %]<label for="l_salesman">[% 'Salesperson' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_employee" id="l_employee" type="checkbox"><label for="l_employee">[% 'Employee' | $T8 %]</label>
+      [% P.checkbox_tag('l_employee', value='Y', checked=l_employee, for_submit=1) %]<label for="l_employee">[% 'Employee' | $T8 %]</label>
     </div>
   </div>
   <div class="list col">

@@ -1023,12 +1023,12 @@ sub setup_search_profile_manager {
       { type   => 'date',
         fields => [ qw(transdatefrom transdateto duedatefrom duedateto datepaidfrom datepaidto insertdatefrom insertdateto) ] },
       { type   => 'integer',
-        fields => [ qw(project_id employee_id salesman_id business_id department_id taxzone_id payment_id) ] },
+        fields => [ qw(project_id employee_id salesman_id business_id department_id taxzone_id payment_id shiptocountry_id) ] },
       { type   => 'text',
-        fields => [ qw(customer invnumber ordnumber cusordnumber donumber notes transaction_description fulltext
+        fields => [ qw(customer cp_name invnumber ordnumber cusordnumber donumber notes transaction_description fulltext
                        parts_partnumber parts_description parts_serialnumber
                        shippingpoint shipvia shiptoname shiptodepartment_1 shiptodepartment_2 shiptostreet
-                       shiptozipcode shiptocity shiptocountry) ] },
+                       shiptozipcode shiptocity) ] },
     ],
     defaults => {
       map({ ($_ => 1) } qw(open l_transdate l_invnumber l_netamount l_amount l_paid l_name)),

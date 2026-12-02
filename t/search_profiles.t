@@ -10,11 +10,23 @@ use Test::More;
 use lib 't';
 use utf8;
 
-use Support::TestSetup;
+use CGI;
+use Template;
 
+use Support::TestSetup;
+use Support::Integration qw(make_request);
+
+use SL::Form;
+use SL::Layout::Classic;
+use SL::Request;
 use SL::SearchProfileManager;
 
 Support::TestSetup::login();
+Support::Integration::setup();
+
+# reports/searches need a layout with an action bar
+$::request = SL::Request->new(cgi => CGI->new({}), layout => SL::Layout::Classic->new);
+$::request->presenter->{template} = Template->new(Support::TestSetup->template_config());
 
 # set locale to en so we can match texts
 local $::locale = Locale->new('en');
@@ -57,5 +69,20 @@ roundtrip(main::setup_search_profile_manager(), 'ar/search', 'TEST-PROFILE-ar');
 delete $INC{"bin/mozilla/ar.pl"};
 require "bin/mozilla/ap.pl";
 roundtrip(main::setup_search_profile_manager(), 'ap/search', 'TEST-PROFILE-ap');
+
+note('ar search form binds values to the template (profile prefill)');
+{
+  # l_attachments/l_documents checkboxes are only rendered with doc_storage enabled
+  $::instance_conf->data;
+  local $::instance_conf->{data}{doc_storage} = 1;
+  require "bin/mozilla/ar.pl" if !exists $INC{"bin/mozilla/ar.pl"};
+  my ($out, $err) = eval { make_request('ar', 'search',
+    l_documents => 'Y', l_tax => 'Y', invnumber => 'RE-PREFILL', open => 'Y') };
+  ok(!$@, 'ar search renders' . ($@ ? ": $@" : ''));
+  like($out, qr/name="l_documents"[^>]*checked|checked[^>]*name="l_documents"/, 'l_documents checkbox is checked from form value');
+  like($out, qr/name="invnumber"[^>]*value="RE-PREFILL"|value="RE-PREFILL"[^>]*name="invnumber"/, 'invnumber input is prefilled from form value');
+  like($out, qr/name="open"[^>]*checked|checked[^>]*name="open"/, 'open checkbox is checked from form value');
+  unlike($out, qr/name="l_taxzone"[^>]*checked/, 'unset l_taxzone checkbox is not checked');
+}
 
 done_testing();
