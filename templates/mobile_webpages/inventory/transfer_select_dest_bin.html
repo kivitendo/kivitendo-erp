@@ -5,7 +5,8 @@
 <div class="section">
  <div class="container">
   <div class="z-depth-1 grey lighten-4 row" style="padding: 32px 48px 0px 48px; border: 1px solid #EEE;">
-   <form name="transfer_form" id="transfer_form" action="controller.pl" target="_top" class="col s12">
+   <form name="transfer_form" id="transfer_form" method="post" action="controller.pl" target="_top" class="col s12">
+    [% P.hidden_tag("action", "Inventory/transfer_do_transfer_mobile") %]
     [% P.hidden_tag("part_id", part.id) %]
     [% P.hidden_tag("session_value_key", session_value_key) %]
     <div class="row">
@@ -16,7 +17,6 @@
      [% P.M.wh_bin_select('dummy_wh', bin_name='bin_id', 'data-validate'='required', label=LxERP.t8('Bin'), class='col s12') %]
     </div>
     <div class="row">
-     [% P.hidden_tag("action", "Inventory/transfer_do_transfer_mobile") %]
      [% P.M.submit_tag("", LxERP.t8("Continue"), class="col s12", large=1) %]
     </div>
    </form>
