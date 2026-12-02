@@ -697,17 +697,24 @@ sub action_transfer_select_src_bin_mobile {
 
   my $part = SL::DB::Part->new(id => $::form->{part_id})->load;
 
-  #my @part_by = qw(bin part chargenumber);
-  my @part_by = qw(bin part);
-  #push @part_by, 'bestbefore' if $::instance_conf->get_show_bestbefore;
+  my @part_by = qw(bin part chargenumber);
+  push @part_by, 'bestbefore' if $::instance_conf->get_show_bestbefore;
 
   my $stocked = get_stock(
-    part => $part,
-    by   => \@part_by,
+    part         => $part,
+    by           => \@part_by,
     with_objects => 'bin',
   );
 
-  $stocked = [grep { $_->{qty} != 0 } @$stocked];
+  # If negative transfers should be allowed, kivi.InventoryMobile.addQty must be changed.
+  $stocked = [grep { $_->{qty} > 0 } @$stocked];
+
+  # Sort results.
+  $stocked = [sort {    ($a->{bin}->warehouse->sortkey <=> $b->{bin}->warehouse->sortkey)
+                     || ($a->{bin}->{description}      cmp $b->{bin}->{description})
+                     || ($a->{chargenumber}            cmp $b->{chargenumber})
+                     || ($a->{bestbefore} // ''        cmp $b->{bestbefore} // '')
+              } @$stocked];
 
   $self->render('inventory/transfer_select_src_bin', { },
                 part    => $part,
@@ -759,8 +766,8 @@ sub action_transfer_do_transfer_mobile {
       qty              => $::form->parse_amount(\%::myconfig, $_->{qty}),
       transfer_type_id => $transfer_type->id,
       comment          => $::form->{comment},
-      #chargenumber    => $_->{chargenumber},
-      #bestbefore      => $_->{bestbefore},
+      chargenumber     => $_->{chargenumber},
+      bestbefore       => $_->{bestbefore},
     }
   } @$bin_qtys;
 
@@ -1267,16 +1274,6 @@ This actions should contain "stocktaking" in their name.
 =item action_transfer_select_src_bin_mobile
 
 =item _check_transfer_mobile
-
-=back
-
-=head2 TODO
-
-=over 4
-
-=item floating point qtys
-
-=item charges / bestbefore
 
 =back
 

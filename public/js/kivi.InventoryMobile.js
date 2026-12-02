@@ -23,8 +23,8 @@ namespace('kivi.InventoryMobile', function(ns) {
     $('#error_popup').modal('open');
   }
 
-  ns.addQty = (bin_id, qty, max) => {
-    let cur_qty = $('#qty_' + bin_id).val();
+  ns.addQty = (ident, qty, max) => {
+    let cur_qty = $('#qty_' + ident).val();
     cur_qty = kivi.parse_amount(cur_qty);
 
     if (cur_qty === undefined)
@@ -37,7 +37,7 @@ namespace('kivi.InventoryMobile', function(ns) {
     if (cur_qty > max)
       cur_qty = max;
 
-    $('#qty_' + bin_id).val(kivi.format_amount(cur_qty, -2));
+    $('#qty_' + ident).val(kivi.format_amount(cur_qty, -2));
   };
 
   ns.do_transfer = () => {

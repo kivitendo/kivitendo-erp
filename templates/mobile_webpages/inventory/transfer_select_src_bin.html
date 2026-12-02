@@ -12,25 +12,33 @@
      <div class="card-panel col s12 center">[% 'Source bin' | $T8%]</div>
      <div class="card-panel col s12">[% part.displayable_name | html %]  [ [% part.unit | html %] ]</div>
     </div>
+    [%- SET ident = 1 %]
     [%- FOREACH stock = stocked %]
     <div class="row">
      <div class="card-panel green lighten-1" style="padding-bottom:0;">
-      <p>[% stock.bin.full_description | html %]</p>
-      <p>[% LxERP.format_amount(stock.qty, 2) %]</p>
       [% P.hidden_tag("qtys[+].bin_id", stock.bin.id) %]
+      [% P.hidden_tag("qtys[].chargenumber", stock.chargenumber) %]
+      [% IF INSTANCE_CONF.get_show_bestbefore; P.hidden_tag("qtys[].bestbefore", stock.bestbefore); END %]
+      <p>[% stock.bin.full_description | html %]</p>
+      <p>
+       [% LxERP.format_amount(stock.qty, 2) _ ' ' _ part.unit | html %]
+       [% IF stock.chargenumber; '; '_ stock.chargenumber | html; END %]
+       [% IF INSTANCE_CONF.get_show_bestbefore && stock.bestbefore; '; ' _ stock.bestbefore; END %]
+      </p>
       <div class="row">
        <div class="col s3">
-        [% P.M.button_tag("kivi.InventoryMobile.addQty(" _ stock.bin.id _ ", -1, " _ stock.qty _ ")", P.M.icon("remove"), "data-bin-id"=stock.bin.id) %]
+        [% P.M.button_tag("kivi.InventoryMobile.addQty(" _ ident _ ", -1, " _ stock.qty _ ")", P.M.icon("remove")) %]
        </div>
        <div class="col s6">
-        [% P.M.input_tag("qtys[].qty", id="qty_" _ stock.bin.id, LxERP.format_amount(0, -2), onchange="kivi.InventoryMobile.addQty(" _ stock.bin.id _ ", 0, " _ stock.qty _ ")", class="numeric") %]
+        [% P.M.input_tag("qtys[].qty", id="qty_" _ ident, LxERP.format_amount(0, -2), onchange="kivi.InventoryMobile.addQty(" _ ident _ ", 0, " _ stock.qty _ ")", class="numeric") %]
        </div>
        <div class="col s3">
-        [% P.M.button_tag("kivi.InventoryMobile.addQty(" _ stock.bin.id _ ", +1, " _ stock.qty _ ")", P.M.icon("add"), "data-bin-id"=stock.bin.id) %]
+        [% P.M.button_tag("kivi.InventoryMobile.addQty(" _ ident _ ", +1, " _ stock.qty _ ")", P.M.icon("add")) %]
        </div>
       </div><!-- /.row -->
      </div><!-- /.card-panel -->
     </div><!-- /.row -->
+    [%- ident = ident + 1 %]
     [%- END %]
     <div class="row">
      [% P.M.submit_tag("", LxERP.t8("Continue"), class="col s12", large=1) %]
