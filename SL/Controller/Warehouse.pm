@@ -6,6 +6,7 @@ use parent qw(SL::Controller::Base);
 
 use SL::DB::Bin;
 use SL::DB::Warehouse;
+use SL::Presenter::EscapedText qw(escape);
 
 __PACKAGE__->run_before('check_auth',
                         only => [ 'reorder' ]);
@@ -29,7 +30,7 @@ sub action_test_result {
 
   foreach (1..4) {
     my $wh = 'wh' . $_;
-    push @results, $wh . ' : ' . SL::DB::Manager::Bin->find_by_or_create(id => $::form->{$wh . '_bin'}||0)->full_description;
+    push @results, $wh . ' : ' . escape(SL::DB::Manager::Bin->find_by_or_create(id => $::form->{$wh . '_bin'}||0)->full_description);
   }
 
   $::form->show_generic_information(join("<br>", @results), 'Results');
