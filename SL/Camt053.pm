@@ -36,7 +36,7 @@ my %balance_xpaths = (
 my %entry_xpaths = (
   transdate   => './ns:BookgDt/ns:Dt',
   valutadate  => './ns:ValDt/ns:Dt',
-  type_code   => './ns:Sts | ./ns:Sts/ns:Cd',
+  type_code   => './ns:Sts',      # returns `BOOK` for both `<Sts><Cd>BOOK</Cd></Sts>` and `<Sts>BOOK</Sts>`
   batch       => './ns:NtryDtls/ns:Btch',
   tx_details  => './ns:NtryDtls/ns:TxDtls',
 );
