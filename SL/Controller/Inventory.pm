@@ -29,7 +29,8 @@ use List::MoreUtils qw(all uniq);
 use English qw(-no_match_vars);
 
 use Rose::Object::MakeMethods::Generic (
-  'scalar --get_set_init' => [ qw(warehouses units is_stocktaking stocktaking_models stocktaking_cutoff_date) ],
+  'scalar --get_set_init' => [ qw(warehouses units is_stocktaking stocktaking_models stocktaking_cutoff_date
+                                  is_transfer_mobile) ],
   'scalar'                => [ qw(warehouse bin unit part) ],
 );
 
@@ -649,10 +650,7 @@ sub action_stocktaking_get_warn_qty_threshold {
 sub action_transfer_select_part_mobile {
   my ($self) = @_;
 
-  # load js for mobile transfer
   $::request->layout->add_javascripts('html5-qrcode.js');
-  $::request->layout->add_javascripts('kivi.InventoryMobile.js');
-
   $self->render('inventory/transfer_select_part');
 }
 
@@ -692,9 +690,6 @@ sub action_transfer_check_part_mobile {
 sub action_transfer_select_src_bin_mobile {
   my ($self) = @_;
 
-  # load js for mobile transfer
-  $::request->layout->add_javascripts('kivi.InventoryMobile.js');
-
   my $part = SL::DB::Part->new(id => $::form->{part_id})->load;
 
   my @part_by = qw(bin part chargenumber);
@@ -726,9 +721,6 @@ sub action_transfer_select_dest_bin_mobile {
 
   die "no quantities selected" if all { $_ == 0 } map { _parse_number($_->{qty}) } @{$::form->{qtys}};
 
-  # load js for mobile transfer
-  $::request->layout->add_javascripts('kivi.InventoryMobile.js');
-
   my $part = SL::DB::Part->new(id => $::form->{part_id})->load;
 
   # Store transfer info entered so far in session.
@@ -741,9 +733,6 @@ sub action_transfer_select_dest_bin_mobile {
 
 sub action_transfer_do_transfer_mobile {
   my ($self) = @_;
-
-  # load js for mobile transfer
-  $::request->layout->add_javascripts('kivi.InventoryMobile.js');
 
   # Get stored transfer info entered so far from session.
   my $bin_qtys = $::auth->get_session_value($::form->{session_value_key});
@@ -788,6 +777,7 @@ sub action_transfer_do_transfer_mobile {
 
   } else {
     flash('info', t8('The parts have been transferred.'));
+    $::request->layout->add_javascripts('html5-qrcode.js');
     $self->render('inventory/transfer_select_part');
   }
 }
@@ -870,6 +860,10 @@ sub init_stocktaking_cutoff_date {
   return $cutoff;
 }
 
+sub init_is_transfer_mobile {
+  return $_[0]->action_name =~ m{^transfer_.+_mobile$};
+}
+
 sub set_target_from_part {
   my ($self) = @_;
 
@@ -918,6 +912,10 @@ sub load_bin_from_form {
 
 sub set_layout {
   $::request->layout->add_javascripts('client_js.js');
+
+  if ($_[0]->is_transfer_mobile) {
+    $::request->layout->add_javascripts('kivi.InventoryMobile.js');
+  }
 }
 
 sub build_warehouse_select {
@@ -1274,6 +1272,11 @@ This actions should contain "stocktaking" in their name.
 =item action_transfer_select_src_bin_mobile
 
 =item _check_transfer_mobile
+
+=item C<is_transfer_mobile>
+
+This is a method to check if actions are called from mobile transfer forms.
+This action names should start with "transfer_" and end with "_mobile".
 
 =back
 
