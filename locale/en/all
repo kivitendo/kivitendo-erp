@@ -3980,6 +3980,7 @@ $self->{texts} = {
   'Startdate_coa'               => '',
   'Starting Balance'            => '',
   'Starting balance'            => '',
+  'Starting camera failed'      => '',
   'Starting date'               => '',
   'Starting the task server failed.' => '',
   'Starting with version 2.6.3 the configuration files in "config" have been consolidated.' => '',

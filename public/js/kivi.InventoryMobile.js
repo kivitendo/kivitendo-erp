@@ -9,13 +9,7 @@ namespace('kivi.InventoryMobile', function(ns) {
     $.get("controller.pl", data, kivi.eval_json_result);
   };
 
-  ns.popupPartNotFound = (ean) => {
-    $('#vendor_name').text(vn);
-    $('#vendor_not_found_error').modal('open');
-  };
-
   ns.popupError = (params) => {
-    console.log(params);
     $('#error_title').text(params.title);
     $('#error_text').text(params.text);
     $('#error_input').text(params.input);
@@ -47,23 +41,25 @@ namespace('kivi.InventoryMobile', function(ns) {
     $.get("controller.pl", data, kivi.eval_json_result);
   };
 
-  ns.html5Qrcode;
+  ns.html5Qrcode = undefined;
 
   ns.onScanSuccess = async (decodedText, decodedResult) => {
-    // stop camera
-    await ns.html5Qrcode.stop();
-
-    console.log("bb: ScanSuccess:");
-    console.log(decodedText);
-    console.log(decodedResult);
+    ns.stopCamera();
 
     $('#ean').val(decodedText).change();
     ns.check_part();
   };
 
-  ns.onScanFailure = (error) => {
-    // handle scan failure, usually better to ignore and keep scanning.
-    console.warn(`Code scan error = ${error}`);
+  ns.onStartCamaraFailure = (err) => {
+    ns.popupError({title: kivi.t8("Starting camera failed"), text: "", input: err});
+  };
+
+  ns.toggleCamera = () => {
+    if (ns.html5Qrcode === undefined || ns.html5Qrcode.getState() == Html5QrcodeScannerState.NOT_STARTED) {
+      ns.startCamera();
+    } else {
+      ns.stopCamera();
+    }
   };
 
   ns.startCamera = () => {
@@ -71,9 +67,16 @@ namespace('kivi.InventoryMobile', function(ns) {
                                      { formatsToSupport: [ Html5QrcodeSupportedFormats.EAN_13 ] });
 
     ns.html5Qrcode.start({ facingMode: "environment" },
-      { fps: 10, qrbox: { width: 300, height: 200 } },
-      ns.onScanSuccess, ns.onScanFailure
-    );
+                         { fps: 10, qrbox: { width: 275, height: 200 } },
+                         ns.onScanSuccess,
+                         (error) => {} // parse error - ignore
+                        )
+      .catch(ns.onStartCamaraFailure);
+  };
+
+  ns.stopCamera = async () => {
+    await ns.html5Qrcode.stop();
+    ns.html5Qrcode.clear();
   };
 
 });
