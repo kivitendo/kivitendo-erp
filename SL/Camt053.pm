@@ -58,10 +58,10 @@ my %transaction_details_xpaths = (
     './ns:NtryDtls/ns:TxDtls/ns:Refs/ns:InstrId',
   ],
   end_to_end_id     => './ns:NtryDtls/ns:TxDtls/ns:Refs/ns:EndToEndId',
-  name_cd           => './ns:NtryDtls/ns:TxDtls/ns:RltdPties/ns:Cdtr/ns:Nm',
+  name_cd           => './ns:NtryDtls/ns:TxDtls/ns:RltdPties/ns:Cdtr/ns:Nm | ./ns:NtryDtls/ns:TxDtls/ns:RltdPties/ns:Cdtr/ns:Pty/ns:Nm',
   account_number_cd => './ns:NtryDtls/ns:TxDtls/ns:RltdPties/ns:CdtrAcct/ns:Id/ns:IBAN',
   bank_code_cd      => './ns:NtryDtls/ns:TxDtls/ns:RltdAgts/ns:CdtrAgt/ns:FinInstnId/ns:BIC | ./ns:NtryDtls/ns:TxDtls/ns:RltdAgts/ns:CdtrAgt/ns:FinInstnId/ns:BICFI',
-  name_db           => './ns:NtryDtls/ns:TxDtls/ns:RltdPties/ns:Dbtr/ns:Nm',
+  name_db           => './ns:NtryDtls/ns:TxDtls/ns:RltdPties/ns:Dbtr/ns:Nm | ./ns:NtryDtls/ns:TxDtls/ns:RltdPties/ns:Dbtr/ns:Pty/ns:Nm',
   account_number_db => './ns:NtryDtls/ns:TxDtls/ns:RltdPties/ns:DbtrAcct/ns:Id/ns:IBAN',
   bank_code_db      => './ns:NtryDtls/ns:TxDtls/ns:RltdAgts/ns:DbtrAgt/ns:FinInstnId/ns:BIC | ./ns:NtryDtls/ns:TxDtls/ns:RltdAgts/ns:DbtrAgt/ns:FinInstnId/ns:BICFI',
 );
