@@ -10,7 +10,10 @@
     [% P.hidden_tag("part_id", part.id) %]
     <div class="row">
      <div class="card-panel col s12 center">[% 'Source bin' | $T8%]</div>
-     <div class="card-panel col s12">[% part.displayable_name | html %]  [ [% part.unit | html %] ]</div>
+     <div class="card-panel col s12">
+      [% part.displayable_name | html %]  [ [% part.unit | html %] ]<br>
+      [% part.ean | html %]
+     </div>
     </div>
     [%- SET ident = 1 %]
     [%- FOREACH stock = stocked %]
