@@ -104,11 +104,15 @@ sub remove_cleared_group {
 sub load_chart_transactions {
   my ($params) = @_;
 
-
-  die "missing chart_id param" unless $params->{chart_id};
+  die "missing chart_id param" unless $params->{chart_id} || $params->{cleared_group_id};
   my $dbh = SL::DB->client->dbh;
 
   my %params = %{$params};
+
+  # all bookings of one cleared group, no further filters
+  if ( $params{"cleared_group_id"} ) {
+    return selectall_hashref_query($::form, $dbh, _bookings_query('cl.cleared_group_id = ?'), $params{"cleared_group_id"});
+  }
 
   my @sql_params = delete $params{"chart_id"};
 
@@ -147,7 +151,16 @@ sub load_chart_transactions {
   # interface if you forget to set dates
   my $LIMIT = $params{limit} && $params{limit} =~ m/^\d+$/ ? $params{limit} : 1500;
 
-  my $sql = <<"SQL";
+  my $sql = _bookings_query("c.id = ? $WHERE $PROJECT_WHERE $DEPARTMENT_WHERE", "limit $LIMIT");
+
+  selectall_hashref_query($::form, $dbh, $sql, @sql_params);
+}
+
+sub _bookings_query {
+  my ($where, $limit) = @_;
+  $limit //= '';
+
+  return <<"SQL";
 select a.acc_trans_id,
        a.trans_id,
        a.itime,
@@ -182,61 +195,10 @@ select a.acc_trans_id,
                             where trans_id = a.trans_id and acc_trans_id != a.acc_trans_id
                               and sign(a.amount) != sign(amount)  -- ignore charts of opposite sign
                          ) gegen_chart_accnos on true
- where c.id = ?
-       $WHERE
-       $PROJECT_WHERE
-       $DEPARTMENT_WHERE
+ where $where
 order by a.transdate, a.acc_trans_id
-limit $LIMIT
+$limit
 SQL
-
-  selectall_hashref_query($::form, $dbh, $sql, @sql_params);
-}
-
-sub load_cleared_group_transactions_by_group_id {
-  my ($cleared_group_id) = @_;
-
-  my $dbh = SL::DB->client->dbh;
-
-  my $sql = <<"SQL";
-select a.acc_trans_id,
-       a.trans_id,
-       a.amount, a.transdate,
-       coalesce(ar.invoice, ap.invoice, false) as invoice,
-       case when a.amount > 0 then a.amount      else null end as credit,
-       case when a.amount < 0 then a.amount * -1 else null end as debit,
-       c.accno, c.description,
-       case when cl.acc_trans_id is not null then true else false end as cleared,
-       cl.cleared_group_id,
-       cg.itime,
-       e.name as employee,
-       e.id as employee_id,
-       coalesce(gl.reference, ar.invnumber, ap.invnumber) as reference,
-       case when gl.id is not null then 'gl'
-            when ar.id is not null then 'ar'
-                                   else 'ap'
-            end as record_type,
-       gegen_chart_accnos.accnos as gegen_chart_accnos
-  from cleared cl
-       left join cleared_group cg on (cg.id = cl.cleared_group_id)
-       left join acc_trans a      on (cl.acc_trans_id = a.acc_trans_id)
-       left join chart c          on (c.id = a.chart_id)
-       left join gl               on (gl.id = a.trans_id)
-       left join ar               on (ar.id = a.trans_id)
-       left join ap               on (ap.id = a.trans_id)
-       left join employee e       on (cg.employee_id = e.id )   -- employee is the employee who cleared it
-       left join lateral (
-                           select string_agg(chart.accno, ', ' ) as accnos
-                             from acc_trans
-                                  left join chart on (chart.id = acc_trans.chart_id)
-                            where trans_id = a.trans_id and acc_trans_id != a.acc_trans_id
-                              and sign(a.amount) != sign(amount)  -- ignore bookings of opposite sign
-                         ) gegen_chart_accnos on true
- where cl.cleared_group_id = ?
-order by a.transdate
-SQL
-  my $data = selectall_hashref_query($::form, $dbh, $sql, $cleared_group_id);
-  return $data;
 }
 
 1;
@@ -307,17 +269,20 @@ bookings.
 
 =item C<load_chart_transactions \%params>
 
-Returns an array ref of hash refs with the bookings of a chart, ordered by
-transaction date. Each entry contains the booking's amount, debit/credit,
-transdate, reference, record type (C<gl>, C<ar>, C<ap>), whether it is an
-invoice, employee, project, the cleared group (if any) and the account
-numbers of the contra charts.
+Returns an array ref of hash refs with the bookings of a chart or of a
+cleared group, ordered by transaction date. Each entry contains the
+booking's amount, debit/credit, transdate, reference, record type
+(C<gl>, C<ar>, C<ap>), whether it is an invoice, employee, project, the
+cleared group (if any) and the account numbers of the contra charts.
 
 Parameters:
 
 =over 2
 
-=item * C<chart_id> - mandatory
+=item * C<chart_id> - the chart whose bookings are loaded
+
+=item * C<cleared_group_id> - instead of C<chart_id>: all bookings of this
+cleared group, regardless of the other parameters
 
 =item * C<fromdate>, C<todate> - optional L<DateTime> objects
 
@@ -329,12 +294,6 @@ cleared. Only uncleared bookings are returned by default.
 =item * C<limit> - maximum number of bookings, defaults to 1500
 
 =back
-
-=item C<load_cleared_group_transactions_by_group_id $cleared_group_id>
-
-Returns the bookings of a cleared group in the same format as
-L</load_chart_transactions>. Additionally contains C<itime> of the cleared
-group; C<employee> is the employee who cleared the bookings.
 
 =back
 

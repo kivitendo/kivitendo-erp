@@ -169,14 +169,15 @@ is(scalar @$loaded, 2, 'load_chart_transactions: limit');
 throws_ok { SL::Clearing::load_chart_transactions({}) } qr/missing chart_id/, 'load_chart_transactions: chart_id is mandatory';
 
 #
-# load_cleared_group_transactions_by_group_id
+# load_chart_transactions with cleared_group_id
 #
 
-my $group_bookings = SL::Clearing::load_cleared_group_transactions_by_group_id($cg_load->id);
-is(scalar @$group_bookings, 2, 'load_cleared_group_transactions_by_group_id: all bookings of the group');
-is(scalar(grep { $_->{cleared_group_id} == $cg_load->id } @$group_bookings), 2, 'load_cleared_group_transactions_by_group_id: bookings belong to the group');
-ok($group_bookings->[0]{itime},    'load_cleared_group_transactions_by_group_id: time of clearing');
-ok($group_bookings->[0]{employee}, 'load_cleared_group_transactions_by_group_id: employee who cleared');
+my $group_bookings = SL::Clearing::load_chart_transactions({ cleared_group_id => $cg_load->id });
+is(scalar @$group_bookings, 2, 'load_chart_transactions: cleared_group_id loads all bookings of the group');
+is(scalar(grep { $_->{cleared_group_id} == $cg_load->id } @$group_bookings), 2, 'load_chart_transactions: bookings belong to the group');
+is(scalar(grep { $_->{cleared} } @$group_bookings), 2, 'load_chart_transactions: group bookings are marked as cleared');
+$group_bookings = SL::Clearing::load_chart_transactions({ cleared_group_id => $cg_load->id, chart_id => $bank->id, fromdate => DateTime->new(year => 1990, month => 1, day => 1), todate => DateTime->new(year => 1990, month => 1, day => 2) });
+is(scalar @$group_bookings, 2, 'load_chart_transactions: cleared_group_id ignores the other filters');
 
 done_testing;
 clear_up();

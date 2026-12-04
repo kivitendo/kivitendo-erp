@@ -108,7 +108,7 @@ sub action_show_cleared_group {
   my ($self) = @_;
 
   my $cleared_group = $self->load_cleared_group;
-  my $bookings      = SL::Clearing::load_cleared_group_transactions_by_group_id($cleared_group->id);
+  my $bookings      = SL::Clearing::load_chart_transactions({ cleared_group_id => $cleared_group->id });
 
   $self->render('clearing/_cleared_group', { layout => 0 },
     cleared_group => $cleared_group,
