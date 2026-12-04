@@ -7,7 +7,7 @@ use parent qw(Exporter);
 our @EXPORT = qw(validate_zugferd_data);
 
 use Carp;
-use List::MoreUtils qw(any none);
+use List::MoreUtils qw(any none notall);
 use List::Util qw(first);
 
 use SL::Helper::ISO4217;
@@ -114,6 +114,23 @@ sub validate_zugferd_data {
   my $have_buyer_electronic_address = first { $self->customer->$_ } qw(invoice_mail email gln);
   if (!$have_buyer_electronic_address) {
     SL::X::ZUGFeRDValidation->throw(message => $prefix . t8('At least one of the following fields has to be set in the customer data: Email of the invoice recipient; Email; GLN'));
+  }
+
+  if ($profile == PROFILE_XRECHNUNG()) {
+    # XRechnung: Mandatory fields.
+    # BR-DE-5: "Seller contact point" (BT-41)
+    # BR-DE-6: "Seller contact telephone number" (BT-42)
+    # BR-DE-7: "Seller contact email address" (BT-43)
+
+    my $sales_person           = $self->salesman;
+    my $sales_person_auth      = SL::DB::Manager::AuthUser->find_by(login => $sales_person->login);
+    my %sales_person_cfg       = $sales_person_auth ? %{ $sales_person_auth->config_values } : ();
+    $sales_person_cfg{email} ||= $sales_person->deleted_email;
+    $sales_person_cfg{tel}   ||= $sales_person->deleted_tel;
+
+    if (notall { $_ } ($sales_person->safe_name, $sales_person_cfg{tel}, $sales_person_cfg{email})) {
+      SL::X::ZUGFeRDValidation->throw(message => $prefix . t8('All of the following fields have to be set for the sales person: Name, Email and phone number'));
+    }
   }
 
   return %result;

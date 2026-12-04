@@ -335,19 +335,12 @@ sub _line_item {
   #   <ram:SpecifiedTradeProduct>
   $params{xml}->startTag("ram:SpecifiedTradeProduct");
 
-  if (_is_profile($self, PROFILE_XRECHNUNG())) {
-    if ($params{item}->part->ean) {
-      $params{xml}->dataElement("ram:SellerAssignedID", _u8($params{item}->part->ean), schemeID => '0160');
-    } else {
-      $params{xml}->dataElement("ram:SellerAssignedID", _u8($params{item}->part->partnumber));
-    }
-
-  } else {                      # profile != XRechnung
-    if ($params{item}->part->ean) {
-      $params{xml}->dataElement("ram:GlobalID", _u8($params{item}->part->ean), schemeID => '0160');
-    }
-    $params{xml}->dataElement("ram:SellerAssignedID", _u8($params{item}->part->partnumber));
+  if ($params{item}->part->ean) {
+    # BT-157
+    $params{xml}->dataElement("ram:GlobalID", _u8($params{item}->part->ean), schemeID => '0160');
   }
+  # BT-155
+  $params{xml}->dataElement("ram:SellerAssignedID", _u8($params{item}->part->partnumber));
 
   $params{xml}->dataElement("ram:Name",             _u8($params{item}->description));
   $params{xml}->dataElement("ram:Description",      _u8($params{item}->longdescription_as_stripped_html))
@@ -814,15 +807,18 @@ sub _seller_trade_party {
   #         <ram:DefinedTradeContact>
   $params{xml}->startTag("ram:DefinedTradeContact");
 
+  # BT-41
   $params{xml}->dataElement("ram:PersonName", _u8($sales_person->safe_name));
 
   if ($sales_person_cfg{tel}) {
+    # BT-42
     $params{xml}->startTag("ram:TelephoneUniversalCommunication");
     $params{xml}->dataElement("ram:CompleteNumber", _u8($sales_person_cfg{tel}));
     $params{xml}->endTag;
   }
 
   if ($sales_person_cfg{email}) {
+    # BT-43
     $params{xml}->startTag("ram:EmailURIUniversalCommunication");
     $params{xml}->dataElement("ram:URIID", _u8($sales_person_cfg{email}));
     $params{xml}->endTag;
@@ -947,13 +943,21 @@ sub _applicable_header_trade_delivery {
   $params{xml}->endTag;
   #       </ram:ActualDeliverySupplyChainEvent>
 
-  if (_is_profile($self, PROFILE_FACTURX_EXTENDED())) {
-    if ($self->donumber) {
+  if ($self->donumber) {
+    if (_is_profile($self, PROFILE_FACTURX_EXTENDED())) {
       #       <ram:DeliveryNoteReferencedDocument>
       $params{xml}->startTag("ram:DeliveryNoteReferencedDocument");
       $params{xml}->dataElement("ram:IssuerAssignedID", _u8($self->donumber));
       $params{xml}->endTag;
       #       </ram:DeliveryNoteReferencedDocument>
+
+    } elsif (_is_profile($self, PROFILE_XRECHNUNG())) {
+      #       <ram:DespatchAdviceReferencedDocument> BT-16
+      $params{xml}->startTag("ram:DespatchAdviceReferencedDocument");
+      $params{xml}->dataElement("ram:IssuerAssignedID", _u8($self->donumber));
+
+      $params{xml}->endTag;
+      #       </ram:DespatchAdviceReferencedDocument>
     }
   }
 
