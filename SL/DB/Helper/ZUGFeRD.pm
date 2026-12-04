@@ -807,15 +807,18 @@ sub _seller_trade_party {
   #         <ram:DefinedTradeContact>
   $params{xml}->startTag("ram:DefinedTradeContact");
 
+  # BT-41
   $params{xml}->dataElement("ram:PersonName", _u8($sales_person->safe_name));
 
   if ($sales_person_cfg{tel}) {
+    # BT-42
     $params{xml}->startTag("ram:TelephoneUniversalCommunication");
     $params{xml}->dataElement("ram:CompleteNumber", _u8($sales_person_cfg{tel}));
     $params{xml}->endTag;
   }
 
   if ($sales_person_cfg{email}) {
+    # BT-43
     $params{xml}->startTag("ram:EmailURIUniversalCommunication");
     $params{xml}->dataElement("ram:URIID", _u8($sales_person_cfg{email}));
     $params{xml}->endTag;

@@ -335,6 +335,7 @@ $self->{texts} = {
   'All general ledger entries'  => 'Alle Hauptbucheinträge',
   'All groups'                  => 'Alle Gruppen',
   'All modules'                 => 'Alle Module',
+  'All of the following fields have to be set for the sales person: Name, Email and phone number' => 'Alle der folgenden Felder müssen bei dem/der Verkäufer/in gesetzt sein: Name, E-Mail-Adresse, Telefon',
   'All parts of vendor odered by onhand' => 'Alle Artikel des Lieferanten sortiert nach Lagerbestand',
   'All partsgroups'             => 'Alle Warengruppen',
   'All pay postings successfully imported.' => 'Alle Lohnbuchungen erfolgreich importiert.',
