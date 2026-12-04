@@ -228,7 +228,7 @@ sub to_xml {
   $xml->dataElement('CtrlSum', $self->_format_amount($grouped_transactions->{sum_amount}));
 
   $xml->startTag('InitgPty');
-  $xml->dataElement('Nm', encode('UTF-8', $self->_restricted_latin_charset($self->{company}), 70));
+  $xml->dataElement('Nm', encode('UTF-8', $self->_restricted_latin_charset($self->{company}, 70)));
   $xml->endTag('InitgPty');
 
   $xml->endTag('GrpHdr');
