@@ -147,11 +147,13 @@ sub _group_transactions {
   return $grouped;
 }
 
-sub _restricted_identification_sepa1 {
-  my ($self, $string) = @_;
+sub _restricted_latin_charset {
+  my ($self, $string, $max_length) = @_;
 
   $string =~ s/[^A-Za-z0-9\+\?\/\-:\(\)\.,' ]//g;
-  return substr $string, 0, 35;
+  $string =  substr($string, 0, $max_length) if defined $max_length;
+
+  return $string;
 }
 
 sub _restricted_identification_sepa2 {
@@ -220,13 +222,13 @@ sub to_xml {
   $xml->startTag($pain_elmt);
 
   $xml->startTag('GrpHdr');
-  $xml->dataElement('MsgId', encode('UTF-8', $self->_restricted_identification_sepa1($self->{message_id})));
+  $xml->dataElement('MsgId', encode('UTF-8', $self->_restricted_latin_charset($self->{message_id}, 35)));
   $xml->dataElement('CreDtTm', $now_str);
   $xml->dataElement('NbOfTxs', scalar @{ $self->{transactions} });
   $xml->dataElement('CtrlSum', $self->_format_amount($grouped_transactions->{sum_amount}));
 
   $xml->startTag('InitgPty');
-  $xml->dataElement('Nm', encode('UTF-8', substr($self->{company}, 0, 70)));
+  $xml->dataElement('Nm', encode('UTF-8', $self->_restricted_latin_charset($self->{company}), 70));
   $xml->endTag('InitgPty');
 
   $xml->endTag('GrpHdr');
@@ -272,7 +274,7 @@ sub to_xml {
     }
 
     $xml->startTag($cd_src);
-    $xml->dataElement('Nm', encode('UTF-8', substr($self->{company}, 0, 70)));
+    $xml->dataElement('Nm', encode('UTF-8', $self->_restricted_latin_charset($self->{company}, 70)));
     $xml->endTag($cd_src);
 
     $xml->startTag($cd_src . 'Acct');
@@ -297,7 +299,7 @@ sub to_xml {
       $xml->startTag($is_coll ? 'DrctDbtTxInf' : 'CdtTrfTxInf');
 
       $xml->startTag('PmtId');
-      $xml->dataElement('EndToEndId', $self->_restricted_identification_sepa1($transaction->get('end_to_end_id')));
+      $xml->dataElement('EndToEndId', $self->_restricted_latin_charset($transaction->get('end_to_end_id'), 35));
       $xml->endTag('PmtId');
 
       if ($is_coll) {
@@ -334,7 +336,7 @@ sub to_xml {
       $xml->endTag("${cd_dst}Agt");
 
       $xml->startTag("${cd_dst}");
-      $xml->dataElement('Nm', $transaction->get('company', 70));
+      $xml->dataElement('Nm', $self->_restricted_latin_charset($transaction->get('company'), 70));
       $xml->endTag("${cd_dst}");
 
       $xml->startTag("${cd_dst}Acct");
@@ -344,7 +346,7 @@ sub to_xml {
       $xml->endTag("${cd_dst}Acct");
 
       $xml->startTag('RmtInf');
-      $xml->dataElement('Ustrd', $transaction->get('reference', 140));
+      $xml->dataElement('Ustrd', $self->_restricted_latin_charset($transaction->get('reference'), 140));
       $xml->endTag('RmtInf');
 
       $xml->endTag($is_coll ? 'DrctDbtTxInf' : 'CdtTrfTxInf');
