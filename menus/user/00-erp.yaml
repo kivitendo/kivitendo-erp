@@ -1156,6 +1156,145 @@
   params:
     action: ClientConfig/edit
 - parent: system
+  id: system_master_data_attributes
+  name: Master data attributes
+  order: 125
+- parent: system_master_data_attributes
+  id: system_manage_custom_variables
+  name: Manage Custom Variables
+  order: 100
+  params:
+    action: CustomVariableConfig/list
+- parent: system_master_data_attributes
+  id: system_part_classification
+  name: Parts Classification
+  icon: partsclassific
+  order: 300
+  params:
+    action: SimpleSystemSetting/list
+    type: part_classification
+- parent: system_master_data_attributes
+  id: system_buchungsgruppen
+  name: Booking groups
+  order: 400
+  params:
+    action: Buchungsgruppen/list
+- parent: system_master_data_attributes
+  id: system_partsgroups
+  name: Partsgroups
+  order: 500
+  params:
+    action: SimpleSystemSetting/list
+    type: parts_group
+- parent: system_master_data_attributes
+  id: system_edit_units
+  name: Units
+  order: 600
+  module: am.pl
+  params:
+    action: edit_units
+- parent: system_master_data_attributes
+  id: system_price_factors
+  name: Price Factors
+  order: 700
+  params:
+    action: SimpleSystemSetting/list
+    type: price_factor
+- parent: system_master_data_attributes
+  id: system_types_of_business
+  name: Types of Business
+  order: 1100
+  params:
+    action: SimpleSystemSetting/list
+    type: business
+- parent: system_master_data_attributes
+  id: system_pricegroups
+  name: Pricegroups
+  order: 1200
+  params:
+    action: SimpleSystemSetting/list
+    type: pricegroup
+- parent: system_master_data_attributes
+  id: system_greetings
+  name: Greetings
+  order: 1300
+  params:
+    action: SimpleSystemSetting/list
+    type: greeting
+- parent: system_master_data_attributes
+  id: system_contact_titles
+  name: Contact Titles
+  order: 2100
+  params:
+    action: SimpleSystemSetting/list
+    type: contact_title
+- parent: system_master_data_attributes
+  id: system_contact_departments
+  name: Contact Departments
+  order: 2200
+  params:
+    action: SimpleSystemSetting/list
+    type: contact_department
+- parent: system_master_data_attributes
+  id: system_project_types
+  name: Project Types
+  order: 3100
+  params:
+    action: SimpleSystemSetting/list
+    type: project_type
+- parent: system_master_data_attributes
+  id: system_project_status
+  name: Project Status
+  order: 3200
+  params:
+    action: SimpleSystemSetting/list
+    type: project_status
+- parent: system
+  id: system_record_attributes
+  name: Record attributes
+  order: 150
+- parent: system_record_attributes
+  id: system_edit_dunning
+  name: Edit Dunning
+  order: 100
+  module: dn.pl
+  params:
+    action: edit_config
+- parent: system_record_attributes
+  id: system_payment_terms
+  name: Payment Terms
+  order: 200
+  params:
+    action: PaymentTerm/list
+- parent: system_record_attributes
+  id: system_lead_times
+  name: Lead Times
+  order: 300
+  params:
+    action: SimpleSystemSetting/list
+    type: lead_time
+- parent: system_record_attributes
+  id: system_delivery_terms
+  name: Delivery Terms
+  order: 400
+  params:
+    action: DeliveryTerm/list
+- parent: system_record_attributes
+  id: system_reclamation_reasons
+  name: Reclamation Reasons
+  order: 500
+  access: client/show_sales_reclamation | client/show_purchase_reclamation
+  params:
+    action: ReclamationReason/list
+    type: reclamation_reason
+- parent: system_record_attributes
+  id: system_order_statuses
+  name: RFQ/Order Statuses
+  order: 600
+  params:
+    action: SimpleSystemSetting/list
+    type: order_status
+- parent: system
   id: system_ustva_einstellungen
   name: UStVA Configuration
   order: 200
@@ -1164,12 +1303,43 @@
   params:
     action: config_step1
 - parent: system
-  id: system_edit_dunning
-  name: Edit Dunning
+  id: system_general_ledger
+  name: General Ledger
   order: 300
-  module: dn.pl
+- parent: system_general_ledger
+  id: system_taxzones
+  name: Taxzones
+  order: 100
   params:
-    action: edit_config
+    action: Taxzones/list
+- parent: system_general_ledger
+  id: system_taxes
+  name: Taxes
+  order: 200
+  module: am.pl
+  params:
+    action: list_tax
+- parent: system_general_ledger
+  id: system_departments
+  name: Departments
+  order: 300
+  params:
+    action: SimpleSystemSetting/list
+    type: department
+- parent: system_general_ledger
+  id: system_general_ledger_corrections
+  name: General Ledger Corrections
+  order: 400
+  module: acctranscorrections.pl
+  params:
+    action: analyze_filter
+- parent: system_general_ledger
+  id: system_audit_control
+  name: Audit Control
+  order: 500
+  module: am.pl
+  params:
+    action: audit_control
 - parent: system
   id: system_chart_of_accounts
   name: Chart of Accounts
@@ -1195,131 +1365,12 @@
   params:
     action: Chart/show_report_configuration_overview
 - parent: system
-  id: system_buchungsgruppen
-  name: Booking groups
-  order: 500
-  params:
-    action: Buchungsgruppen/list
-- parent: system
-  id: system_taxzones
-  name: Taxzones
-  order: 600
-  params:
-    action: Taxzones/list
-- parent: system
-  id: system_taxes
-  name: Taxes
-  order: 700
-  module: am.pl
-  params:
-    action: list_tax
-- parent: system
   id: system_bank_accounts
   name: Bank accounts
   order: 800
   params:
     action: SimpleSystemSetting/list
     type: bank_account
-- parent: system
-  id: system_partsgroups
-  name: Partsgroups
-  order: 900
-  params:
-    action: SimpleSystemSetting/list
-    type: parts_group
-- parent: system
-  id: system_part_classification
-  name: Parts Classification
-  icon: partsclassific
-  order: 1100
-  params:
-    action: SimpleSystemSetting/list
-    type: part_classification
-- parent: system
-  id: system_pricegroups
-  name: Pricegroups
-  order: 1120
-  params:
-    action: SimpleSystemSetting/list
-    type: pricegroup
-- parent: system
-  id: system_edit_units
-  name: Edit units
-  order: 1140
-  module: am.pl
-  params:
-    action: edit_units
-- parent: system
-  id: system_price_factors
-  name: Price Factors
-  order: 1200
-  params:
-    action: SimpleSystemSetting/list
-    type: price_factor
-- parent: system
-  id: system_reclamation_reasons
-  name: Reclamation Reasons
-  order: 1220
-  access: client/show_sales_reclamation | client/show_purchase_reclamation
-  params:
-    action: ReclamationReason/list
-    type: reclamation_reason
-- parent: system
-  id: system_greetings
-  name: Greetings
-  order: 1250
-  params:
-    action: SimpleSystemSetting/list
-    type: greeting
-- parent: system
-  id: system_departments
-  name: Departments
-  order: 1300
-  params:
-    action: SimpleSystemSetting/list
-    type: department
-- parent: system
-  id: system_types_of_business
-  name: Types of Business
-  order: 1400
-  params:
-    action: SimpleSystemSetting/list
-    type: business
-- parent: system
-  id: system_contact_titles
-  name: Contact Titles
-  order: 1420
-  params:
-    action: SimpleSystemSetting/list
-    type: contact_title
-- parent: system
-  id: system_contact_departments
-  name: Contact Departments
-  order: 1430
-  params:
-    action: SimpleSystemSetting/list
-    type: contact_department
-- parent: system
-  id: system_order_statuses
-  name: RFQ/Order Statuses
-  order: 1500
-  params:
-    action: SimpleSystemSetting/list
-    type: order_status
-- parent: system
-  id: system_project_types
-  name: Project Types
-  order: 1600
-  params:
-    action: SimpleSystemSetting/list
-    type: project_type
-- parent: system
-  id: system_project_status
-  name: Project Status
-  order: 1700
-  params:
-    action: SimpleSystemSetting/list
-    type: project_status
 - parent: system
   id: system_requirement_specs
   name: Requirement specs
@@ -1413,31 +1464,6 @@
   module: generictranslations.pl
   params:
     action: edit_email_strings
-- parent: system
-  id: system_payment_terms
-  name: Payment Terms
-  order: 2000
-  params:
-    action: PaymentTerm/list
-- parent: system
-  id: system_lead_times
-  name: Lead Times
-  order: 2050
-  params:
-    action: SimpleSystemSetting/list
-    type: lead_time
-- parent: system
-  id: system_delivery_terms
-  name: Delivery Terms
-  order: 2100
-  params:
-    action: DeliveryTerm/list
-- parent: system
-  id: system_manage_custom_variables
-  name: Manage Custom Variables
-  order: 2200
-  params:
-    action: CustomVariableConfig/list
 - parent: system
   id: system_warehouses
   name: Warehouses
@@ -1541,13 +1567,6 @@
     action: CsvImport/new
     profile.type: ap_transactions
 - parent: system
-  id: system_general_ledger_corrections
-  name: General Ledger Corrections
-  order: 2600
-  module: acctranscorrections.pl
-  params:
-    action: analyze_filter
-- parent: system
   id: system_background_jobs_and_task_server
   name: Background jobs and task server
   order: 2700
@@ -1577,13 +1596,6 @@
   params:
     action: SimpleSystemSetting/list
     type: secret
-- parent: system
-  id: system_audit_control
-  name: Audit Control
-  order: 2800
-  module: am.pl
-  params:
-    action: audit_control
 - parent: system
   id: system_history_search_engine
   name: History Search Engine
