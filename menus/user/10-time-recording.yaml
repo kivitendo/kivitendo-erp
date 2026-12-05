@@ -1,5 +1,5 @@
 ---
-- parent: system
+- parent: system_master_data_attributes
   id: system_time_recording_articles
   name: Time Recording Articles
   order: 2370
