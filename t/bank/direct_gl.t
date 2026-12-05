@@ -90,9 +90,7 @@ sub test_bank_transaction_direct_gl {
   is $transactions[0]{remote_bank_code},      '456BIC';
   is $transactions[0]{remote_account_number}, '789IBAN';
 
-  $bank_import->file_name('t/bank/direct-booking-camt053.xml');
-
-  $bank_import->parse_and_analyze_transactions(mode => 'camt053');
+  $bank_import->parse_and_analyze_transactions(mode => 'camt053', file_names => ['t/bank/direct-booking-camt053.xml']);
 
   # now we parse this transaction without a configured template
   is($bank_import->statistics->{gl_bookings}, 0);
@@ -114,7 +112,8 @@ sub test_bank_transaction_direct_gl {
   is ($record_template->bank_import_template, 1, 'Record Template can be used for Bank Import');
 
   # 3. now there should be a hit for a automatic booking
-  $bank_import->parse_and_analyze_transactions(mode => 'camt053');
+  $bank_import->parse_and_analyze_transactions(mode => 'camt053', file_names => ['t/bank/direct-booking-camt053.xml']);
+
 
   # 3.1 check preview html template
   my $html_preview = $bank_import->render('bank_import/import_camt053', { layout => 0, output => 0 }, title => $::locale->text('Camt.053 import preview'), preview => 1);
