@@ -150,7 +150,7 @@ sub _parse {
   if ($ns =~ $namespace_re) {
     $camt_version = $1;
   } else {
-    die "unknown version or not a camt.053 export. unrecoglinzed namespace: $ns";
+    die "unknown version or not a camt.053 export. unrecognized namespace: $ns";
   }
 
   my $xc = XML::LibXML::XPathContext->new;
