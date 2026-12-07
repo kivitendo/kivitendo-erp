@@ -1,4 +1,5 @@
 [% USE L %]
+[% USE LxERP %]
 [% USE P %]
 
 <div class="wrapper">
@@ -38,7 +39,8 @@
 
   <h3>Select Tags</h3>
 
-  [% P.select_tag("test1", [ "A", "B", "C" ], multiple=1, default=["A","B"]) %]
-  [% P.select_tag("test2", [ "A", "B", "C" ], multiple=1, default=["B"]) %]
-  [% P.select_tag("test3", [ "A", "B", "C" ], multiple=1, default=["B","C"]) %]
+  [% P.select_tag("test1", [ "A", "B", "C" ], multiple=1, default=["A","B"], class="wi-lightwide") %]
+  [% P.select_tag("test2", [ "A", "B", "C" ], multiple=1, default=["B"], class="wi-lightwide") %]
+  [% P.select_tag("test3", [ "A", "B", "C" ], multiple=1, default=["B","C"], class="wi-lightwide") %]
+  [% P.select_tag("test4", [ "A", "Affe", "Alle", "Apple", "B", "Bertha", "Besser", "Beige", "C", "Cool", "Chef" ], default="B", size=5, with_filter=1, filter_placeholder=LxERP.t8("Search"), style="width: 300px") %]
 </div>
