@@ -1,4 +1,4 @@
-use Test::More tests => 47;
+use Test::More tests => 53;
 
 use strict;
 
@@ -26,7 +26,7 @@ use SL::DB::Pricegroup;
 use SL::DB::Price;
 use SL::DB::Bin;
 
-my ($translation, $bin1_1, $bin1_2, $bin2_1, $bin2_2, $wh1, $wh2, $bugru, $cvarconfig );
+my ($translation, $bin1_1, $bin1_2, $bin2_1, $bin1_3, $bin2_2, $bin2_3, $wh1, $wh2, $bugru, $cvarconfig );
 my ($pg1_id, $pg2_id, $pg3_id);
 
 Support::TestSetup::login();
@@ -58,6 +58,10 @@ sub reset_state {
     description    => 'Ort2_von_Lager1',
     warehouse_id   => $wh1->id,
   )->save;
+  $bin1_3 = SL::DB::Bin->new(
+    description    => 'Ort3',
+    warehouse_id   => $wh1->id,
+  )->save;
   $wh2 = SL::DB::Warehouse->new(
     description    => 'Lager2',
     sortkey        => 2,
@@ -68,6 +72,10 @@ sub reset_state {
   )->save;
   $bin2_2 = SL::DB::Bin->new(
     description    => 'Ort2_von_Lager2',
+    warehouse_id   => $wh2->id,
+  )->save;
+  $bin2_3 = SL::DB::Bin->new(
+    description    => 'Ort3',
     warehouse_id   => $wh2->id,
   )->save;
 
@@ -208,6 +216,8 @@ P1000;Teil 1000;Lager1;Ort1_von_Lager1;part
 P1001;Teil 1001;Lager1;Ort2_von_Lager1;service
 P1002;Teil 1002;Lager2;Ort1_von_Lager2;service
 P1003;Teil 1003;Lager2;Ort2_von_Lager2;part
+P1004;Teil 1004;Lager1;Ort3;part
+P1005;Teil 1005;Lager2;Ort3;part
 EOL
 $entries = test_import($file,$settings2);
 $entry = $entries->[0];
@@ -220,6 +230,14 @@ is $entry->{object}->description, 'Teil 1002', 'Teil 1002 set';
 is $entry->{object}->warehouse_id, $wh2->id, 'Lager2';
 is $entry->{object}->bin_id, $bin2_1->id, 'Lagerort1';
 is $entry->{object}->part_type, 'service', 'Typ ist service';
+$entry = $entries->[4];
+is $entry->{object}->description, 'Teil 1004', 'Teil 1004 set';
+is $entry->{object}->warehouse_id, $wh1->id, 'Lager1';
+is $entry->{object}->bin_id, $bin1_3->id, 'Ort3 in Lager1';
+$entry = $entries->[5];
+is $entry->{object}->description, 'Teil 1005', 'Teil 1005 set';
+is $entry->{object}->warehouse_id, $wh2->id, 'Lager2';
+is $entry->{object}->bin_id, $bin2_3->id, 'Ort3 in Lager2';
 
 ##### update warehouse and bin
 $file = \<<EOL;
@@ -239,13 +257,13 @@ my $err1 = @{ $entry->{errors} }[0];
 #print "'".$err1."'\n";
 is $entry->{object}->description, 'Teil 1002', 'Teil 1002 set';
 is $entry->{object}->warehouse_id, $wh2->id, 'Lager2';
-is $err1, 'Error: Bin Ort1_von_Lager1 is not from warehouse Lager2','kein Lager von Lager2';
+is $err1, 'Error: Invalid bin name Ort1_von_Lager1 for warehouse Lager2','kein Lager von Lager2';
 $entry = $entries->[3];
 $err1 = @{ $entry->{errors} }[0];
 #print "'".$err1."'\n";
 is $entry->{object}->description, 'Teil 1003', 'Teil 1003 set';
 is $entry->{object}->warehouse_id, $wh2->id, 'Lager2';
-is $err1, 'Error: Invalid bin name kein Lagerort','kein Lagerort';
+is $err1, 'Error: Invalid bin name kein Lagerort for warehouse Lager2','kein Lagerort';
 
 ##### add translations
 $file = \<<EOL;
