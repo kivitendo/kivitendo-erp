@@ -31,6 +31,7 @@ use XML::Writer;
 use Params::Validate qw(:all);
 
 my %standards_ids = (
+  PROFILE_FACTURX_EN16931()  => 'urn:cen.eu:en16931:2017',
   PROFILE_FACTURX_EXTENDED() => 'urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended',
   PROFILE_XRECHNUNG()        => 'urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0',
 );

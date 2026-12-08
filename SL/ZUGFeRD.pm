@@ -14,12 +14,13 @@ use SL::VATIDNr;
 use SL::XMLInvoice;
 
 use parent qw(Exporter);
-our @EXPORT_PROFILES = qw(PROFILE_FACTURX_EXTENDED PROFILE_XRECHNUNG);
+our @EXPORT_PROFILES = qw(PROFILE_FACTURX_EXTENDED PROFILE_XRECHNUNG PROFILE_FACTURX_EN16931);
 our @EXPORT_OK       = (@EXPORT_PROFILES);
 our %EXPORT_TAGS     = (PROFILES => \@EXPORT_PROFILES);
 
 use constant PROFILE_FACTURX_EXTENDED => 0;
 use constant PROFILE_XRECHNUNG        => 1;
+use constant PROFILE_FACTURX_EN16931  => 2;
 
 use constant RES_OK => 0;
 use constant RES_ERR_FILE_OPEN => -1;
@@ -27,6 +28,7 @@ use constant RES_ERR_NO_ATTACHMENT => -2;
 
 our @customer_settings = (
   [ 0,                                  t8('Do not create Factur-X/ZUGFeRD invoices')                                   ],
+  [ PROFILE_FACTURX_EN16931()  * 2 + 1, t8('Create with profile \'Factur-X 1.01.06/ZUGFeRD 2.2 EN16931\'')              ], # no test mode in EN16931
   [ PROFILE_FACTURX_EXTENDED() * 2 + 1, t8('Create with profile \'Factur-X 1.01.06/ZUGFeRD 2.2 extended\'')             ],
   [ PROFILE_FACTURX_EXTENDED() * 2 + 2, t8('Create with profile \'Factur-X 1.01.06/ZUGFeRD 2.2 extended\' (test mode)') ],
   [ PROFILE_XRECHNUNG()        * 2 + 1, t8('Create with profile \'XRechnung 3.0\'')                                     ],
@@ -434,8 +436,9 @@ format, and the OASIS Universal Business Language (UBL) format. The mappings
 for the former are included in the ZUGFeRD Standard. The UBL mappings are
 maintained by the UN/ECE and not downloadable for free.
 
-When creating ZUGFeRD invoices, we can create either CIUS XRechnung 3.0.x or
-Extended (called ZUGFeRD 2.2/Factur-X in the frontend) profiles in ZUGFeRD 2.
+When creating ZUGFeRD invoices, we can create either CIUS XRechnung 3.0.x,
+Extended or EN16931 (called ZUGFeRD 2.2/Factur-X in the frontend) profiles i
+ZUGFeRD 2.
 In both cases we create CII XML as transfer documents, and optionally embed
 them into PDF-3/A.
 
