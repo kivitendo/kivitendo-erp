@@ -125,23 +125,23 @@
         [% END %]
         <tr>
           <th>[% 'Invoice Date' | $T8 %]</th>
-          <td> [% L.date_tag('transdatefrom') %] [% 'Bis' | $T8 %] [% L.date_tag('transdateto') %] </td>
+          <td> [% L.date_tag('transdatefrom', '', class='wi-date') %] [% 'Bis' | $T8 %] [% L.date_tag('transdateto', '', class='wi-date') %] </td>
         </tr>
         <tr>
           <th>[% 'Due Date' | $T8 %]</th>
-          <td> [% L.date_tag('duedatefrom') %] [% 'Bis' | $T8 %] [% L.date_tag('duedateto') %] </td>
+          <td> [% L.date_tag('duedatefrom', '', class='wi-date') %] [% 'Bis' | $T8 %] [% L.date_tag('duedateto', '', class='wi-date') %] </td>
         </tr>
         <tr>
         <th>[% 'Date Paid' | $T8 %]</th>
          <td>
-          [% L.date_tag('datepaidfrom') %]
+          [% L.date_tag('datepaidfrom', '', class='wi-date') %]
           [% 'Bis' | $T8 %]
-          [% L.date_tag('datepaidto') %]
+          [% L.date_tag('datepaidto', '', class='wi-date') %]
          </td>
         </tr>
         <tr>
           <th>[% 'Insert Date' | $T8 %]</th>
-          <td>[% L.date_tag('insertdatefrom') %] [% 'Bis' | $T8 %] [% L.date_tag('insertdateto') %]</td>
+          <td>[% L.date_tag('insertdatefrom', '', class='wi-date') %] [% 'Bis' | $T8 %] [% L.date_tag('insertdateto', '', class='wi-date') %]</td>
         </tr>
         <tr>
          <th>[% 'Steuersatz' | $T8 %]</th>
