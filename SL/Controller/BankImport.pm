@@ -22,7 +22,7 @@ use SL::SessionFile::Random;
 
 use Rose::Object::MakeMethods::Generic
 (
-  scalar                  => [ qw(file_name transactions statistics charset) ],
+  scalar                  => [ qw(transactions statistics) ],
   'scalar --get_set_init' => [ qw(bank_accounts) ],
 );
 
@@ -57,12 +57,10 @@ sub action_import_mt940_preview {
   $file->fh->print($::form->{file});
   $file->fh->close;
 
-  $self->charset($::form->{charset});
-  $self->file_name($file->file_name);
-  $self->parse_and_analyze_transactions(mode => 'mt940');
+  $self->parse_and_analyze_transactions(mode => 'mt940', charset => $::form->{charset}, file_names => [ $file->file_name ]);
 
   $self->setup_upload_mt940_preview_action_bar;
-  $self->render('bank_import/import_mt940', title => $::locale->text('MT940 import preview'), preview => 1);
+  $self->render('bank_import/import_mt940', title => $::locale->text('MT940 import preview'), preview => 1, charset => $::form->{charset}, file_names => [ $file->file_name ]);
 }
 
 sub action_import_camt053_preview {
@@ -79,22 +77,19 @@ sub action_import_camt053_preview {
   $file->fh->print($::form->{file});
   $file->fh->close;
 
-  $self->file_name($file->file_name);
-  $self->parse_and_analyze_transactions(mode => 'camt053');
+  $self->parse_and_analyze_transactions(mode => 'camt053', file_names => [ $file->file_name ]);
 
   $self->setup_upload_camt053_preview_action_bar;
-  $self->render('bank_import/import_camt053', title => $::locale->text('Camt.053 import preview'), preview => 1);
+  $self->render('bank_import/import_camt053', title => $::locale->text('Camt.053 import preview'), preview => 1, file_names => [ $file->file_name ]);
 }
 
 
 sub action_import_mt940 {
   my ($self, %params) = @_;
 
-  die "missing file for action import_mt940" unless $::form->{file_name};
+  die "missing file for action import_mt940" unless $::form->{file_names};
 
-  $self->file_name($::form->{file_name});
-  $self->charset($::form->{charset});
-  $self->parse_and_analyze_transactions(mode => 'mt940');
+  $self->parse_and_analyze_transactions(mode => 'mt940', charset => $::form->{charset}, file_names => $::form->{file_names});
   $self->import_transactions;
 
   $self->render('bank_import/import_mt940', title => $::locale->text('MT940 import result'));
@@ -103,10 +98,9 @@ sub action_import_mt940 {
 sub action_import_camt053 {
   my ($self, %params) = @_;
 
-  die "missing file for action import_camt053" unless $::form->{file_name};
+  die "missing file for action import_camt053" unless $::form->{file_names};
 
-  $self->file_name($::form->{file_name});
-  $self->parse_and_analyze_transactions(mode => 'camt053');
+  $self->parse_and_analyze_transactions(mode => 'camt053', file_names => $::form->{file_names});
   $self->import_transactions;
 
   $self->render('bank_import/import_camt053', title => $::locale->text('Camt.053 import result'));
@@ -123,8 +117,8 @@ sub parse_and_analyze_transactions {
 
   my $currency_id = SL::DB::Default->get->currency_id;
 
-  my @transactions = $params{mode} eq 'mt940'   ? SL::MT940->parse($self->file_name, charset => $self->charset)
-                   : $params{mode} eq 'camt053' ? $self->_parse_camt($self->file_name)
+  my @transactions = $params{mode} eq 'mt940'   ? (map { SL::MT940->parse($_, charset => $params{charset}) } @{$params{file_names}})
+                   : $params{mode} eq 'camt053' ? (map { $self->_parse_camt($_)                            } @{$params{file_names}})
                    : die "unknown mode $params{mode}";
 
   $self->transactions([ sort { $a->{transdate} cmp $b->{transdate} } @transactions ]);
@@ -484,11 +478,11 @@ sub _parse_camt {
   my ($self, $file) = @_;
 
   if (SL::Camt053->check_file($file)) {
-    return SL::Camt053->parse_file($self->file_name);
+    return SL::Camt053->parse_file($file);
   }
 
   if (SL::Camt052->check_file($file)) {
-    return SL::Camt052->parse_file($self->file_name);
+    return SL::Camt052->parse_file($file);
   }
 
   die "unknown or invalid camt format.";
