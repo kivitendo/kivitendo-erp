@@ -22,7 +22,8 @@
     [% IF (AUTH.assert('part_service_assembly_edit_prices', 'may_fail')) %]
       [% L.input_tag('makemodels[].lastcost_as_number', makemodel.lastcost_as_number, class='reformat_number numeric', size=10) %]
     [% ELSE %]
-     <span class="data numeric">[% makemodel.lastcost_as_number %]</span>
+      <span class="data numeric">[% makemodel.lastcost_as_number %]</span>
+      [% L.hidden_tag('makemodels[].lastcost_as_number', makemodel.lastcost_as_number) %]
     [% END %]
   <td>
     [% L.hidden_tag('makemodels[].lastupdate', makemodel.lastupdate.to_kivitendo) %]
