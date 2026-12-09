@@ -1037,8 +1037,10 @@ sub create_zugferd_data {
 sub create_zugferd_xmp_data {
   my ($self) = @_;
 
+  my $conformance_level = _is_profile($self, PROFILE_FACTURX_EN16931()) ? 'EN 16931' : 'EXTENDED';
+
   return {
-    conformance_level  => 'EXTENDED',
+    conformance_level  => $conformance_level,
     document_file_name => 'factur-x.xml',
     document_type      => 'INVOICE',
     version            => '1.0',
