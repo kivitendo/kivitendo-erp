@@ -2432,10 +2432,13 @@ sub _maybe_attach_zugferd_data {
     $xmlfile->print($record->create_zugferd_data);
     $xmlfile->close;
 
-    $form->{TEMPLATE_DRIVER_OPTIONS}->{pdf_a}           = $record->create_pdf_a_print_options(zugferd_xmp_data => $record->create_zugferd_xmp_data);
+    my $zugferd_xmp_data   = $record->create_zugferd_xmp_data;
+    my $document_file_name = $zugferd_xmp_data->{document_file_name};
+
+    $form->{TEMPLATE_DRIVER_OPTIONS}->{pdf_a}           = $record->create_pdf_a_print_options(zugferd_xmp_data => $zugferd_xmp_data);
     $form->{TEMPLATE_DRIVER_OPTIONS}->{pdf_attachments} = [
       { source       => $xmlfile,
-        name         => 'factur-x.xml',
+        name         => $document_file_name,
         description  => $::locale->text('Factur-X/ZUGFeRD invoice'),
         relationship => '/Alternative',
         mime_type    => 'text/xml',
