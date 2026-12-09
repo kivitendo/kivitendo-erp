@@ -24,6 +24,7 @@ use CGI qw( -no_xhtml);
 use Cwd;
 use POSIX qw(locale_h setlocale);
 use Crypt::Misc 'slow_eq';
+use Try::Tiny;
 
 use SL::Locale;
 use SL::LXDebug;
@@ -320,7 +321,15 @@ sub dispatch_events_for_all_clients {
   }
 }
 
-Mojo::IOLoop->recurring(0.1 => sub { dispatch_events_for_all_clients; });
+Mojo::IOLoop->recurring(0.1 => sub {
+  try {
+    dispatch_events_for_all_clients;
+  } catch {
+    print STDERR "Error in dispatch event loop: $_\n";
+    Mojo::IOLoop->stop;
+    sleep 5;
+  };
+});
 
 #
 # Asterisk Manager Interface for CTI
