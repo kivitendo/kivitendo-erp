@@ -36,6 +36,12 @@ my %standards_ids = (
   PROFILE_XRECHNUNG()        => 'urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0',
 );
 
+my %conformance_levels = (
+  PROFILE_FACTURX_EN16931()  => 'EN 16931',
+  PROFILE_FACTURX_EXTENDED() => 'EXTENDED',
+  PROFILE_XRECHNUNG()        => 'XRECHNUNG',
+);
+
 sub _is_profile {
   my ($self, @profiles) = @_;
   return any { $self->{_zugferd}->{profile} == $_ } @profiles;
@@ -1037,10 +1043,8 @@ sub create_zugferd_data {
 sub create_zugferd_xmp_data {
   my ($self) = @_;
 
-  my $conformance_level = _is_profile($self, PROFILE_FACTURX_EN16931()) ? 'EN 16931' : 'EXTENDED';
-
   return {
-    conformance_level  => $conformance_level,
+    conformance_level  => $conformance_levels{ $self->{_zugferd}->{profile} },
     document_file_name => 'factur-x.xml',
     document_type      => 'INVOICE',
     version            => '1.0',
