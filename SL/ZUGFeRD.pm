@@ -437,7 +437,7 @@ for the former are included in the ZUGFeRD Standard. The UBL mappings are
 maintained by the UN/ECE and not downloadable for free.
 
 When creating ZUGFeRD invoices, we can create either CIUS XRechnung 3.0.x,
-Extended or EN16931 (called ZUGFeRD 2.2/Factur-X in the frontend) profiles i
+Extended or EN16931 (called ZUGFeRD 2.2/Factur-X in the frontend) profiles in
 ZUGFeRD 2.
 In both cases we create CII XML as transfer documents, and optionally embed
 them into PDF-3/A.
