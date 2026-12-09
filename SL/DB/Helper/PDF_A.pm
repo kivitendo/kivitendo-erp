@@ -26,7 +26,7 @@ sub _create_xmp_data {
 }
 
 sub create_pdf_a_print_options {
-  my ($self) = @_;
+  my ($self, %params) = @_;
 
   require SL::DB::Language;
 
@@ -42,6 +42,14 @@ sub create_pdf_a_print_options {
   my $timestamp =  DateTime->now_local->strftime('%Y-%m-%dT%H:%M:%S%z');
   $timestamp    =~ s{(..)$}{:$1};
 
+  my $zugferd_xmp_data = $params{zugferd_xmp_data};
+  $zugferd_xmp_data ||= {
+        conformance_level  => 'EXTENDED',
+        document_file_name => 'factur-x.xml',
+        document_type      => 'INVOICE',
+        version            => '1.0',
+  };
+
   return {
     version                => '3b',
     xmp                    => _create_xmp_data(
@@ -55,12 +63,7 @@ sub create_pdf_a_print_options {
         author             => $author,
         language           => $pdf_language,
       },
-      zugferd              => {
-        conformance_level  => 'EXTENDED',
-        document_file_name => 'factur-x.xml',
-        document_type      => 'INVOICE',
-        version            => '1.0',
-      },
+      zugferd              => $zugferd_xmp_data,
     ),
   };
 }
