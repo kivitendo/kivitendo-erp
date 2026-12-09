@@ -42,6 +42,13 @@ my %conformance_levels = (
   PROFILE_XRECHNUNG()        => 'XRECHNUNG',
 );
 
+my %document_file_names =
+(
+  PROFILE_FACTURX_EN16931()  => 'factur-x.xml',
+  PROFILE_FACTURX_EXTENDED() => 'factur-x.xml',
+  PROFILE_XRECHNUNG()        => 'xrechnung.xml',
+);
+
 sub _is_profile {
   my ($self, @profiles) = @_;
   return any { $self->{_zugferd}->{profile} == $_ } @profiles;
@@ -1044,8 +1051,8 @@ sub create_zugferd_xmp_data {
   my ($self) = @_;
 
   return {
-    conformance_level  => $conformance_levels{ $self->{_zugferd}->{profile} },
-    document_file_name => 'factur-x.xml',
+    conformance_level  => $conformance_levels { $self->{_zugferd}->{profile} },
+    document_file_name => $document_file_names{ $self->{_zugferd}->{profile} },
     document_type      => 'INVOICE',
     version            => '1.0',
   };
