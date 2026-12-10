@@ -91,7 +91,11 @@ sub init_bins_by {
   my ($self) = @_;
 
   my $all_bins = SL::DB::Manager::Bin->get_all;
-  return { map { my $col = $_; ( $col => { map { ( $_->$col => $_ ) } @{ $all_bins } } ) } qw(id description) };
+
+  return {
+    id                    => { map { ( $_->id => $_ ) } @{ $all_bins } },
+    wh_id_and_description => { map { ( $_->warehouse_id . '/' . $_->description => $_ ) } @{ $all_bins } },
+  };
 }
 
 sub init_warehouses_by {
@@ -510,10 +514,12 @@ sub check_warehouse_and_bin {
   }
   # Map name to ID if given.
   if ($object->warehouse_id && !$object->bin_id && $entry->{raw_data}->{bin}) {
-    my $bin = $self->bins_by->{description}->{ $entry->{raw_data}->{bin} };
+    my $bin = $self->bins_by->{wh_id_and_description}->{ $object->warehouse_id . '/' . $entry->{raw_data}->{bin} };
 
     if (!$bin) {
-      push @{ $entry->{errors} }, $::locale->text('Error: Invalid bin name #1',$entry->{raw_data}->{bin});
+      push @{ $entry->{errors} }, $::locale->text('Error: Invalid bin name #1 for warehouse #2',
+                                                  $entry->{raw_data}->{bin},
+                                                  $self->warehouses_by->{id}->{ $object->warehouse_id }->description);
       return 0;
     }
 
