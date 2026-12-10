@@ -206,6 +206,22 @@ $xml = $invoice->create_zugferd_data;
 is($xml =~ m{<ram:LanguageID>.*</ram:LanguageID>}, '', "ram:LanguageID is not contained");
 
 
+# Factur-X 1.01.06/ZUGFeRD 2.2 EN 16931
+$invoice->customer->create_zugferd_invoices(SL::ZUGFeRD::PROFILE_FACTURX_EN16931() * 2 + 1);
+$invoice->customer->save;
+
+$invoice->language($language1);
+$invoice->save;
+$xml = $invoice->create_zugferd_data;
+is($xml =~ m{<ram:LanguageID>.*</ram:LanguageID>}, '', "ram:LanguageID is not contained");
+
+$invoice->language(undef);
+$invoice->save;
+$xml = $invoice->create_zugferd_data;
+is($xml =~ m{<ram:LanguageID>.*</ram:LanguageID>}, '', "ram:LanguageID is not contained");
+
+is($xml =~ m{<ram:GuidelineSpecifiedDocumentContextParameter>.*<ram:ID>urn:cen.eu:en16931:2017</ram:ID>.*</ram:GuidelineSpecifiedDocumentContextParameter>}s, 1, "EN 16931: Standards id is right");
+
 
 clear_up([@new_taxzonecharts, $bg_waste, $customer]);
 
