@@ -16,6 +16,7 @@ use SL::Dev::ALL qw(:ALL);
 use SL::DB::PriceRule;
 use SL::DB::Project;
 use SL::DB::CustomVariableConfig;
+use SL::DB::CustomVariableValidity;
 
 Support::TestSetup::login();
 
@@ -24,6 +25,7 @@ my @test_cvar_config_ids = ();
 sub reset_db {
   SL::DB::Manager::PriceRule->delete_all(all => 1);
   if (@test_cvar_config_ids) {
+    SL::DB::Manager::CustomVariableValidity->delete_all(where => [ config_id => \@test_cvar_config_ids ]);
     SL::DB::Manager::CustomVariable->delete_all(where => [ config_id => \@test_cvar_config_ids ]);
     SL::DB::Manager::CustomVariableConfig->delete_all(where => [ id => \@test_cvar_config_ids ]);
     @test_cvar_config_ids = ();
@@ -632,6 +634,184 @@ for (@SL::Controller::CustomVariableConfig::types) {
     $order->save->load;
 
     test(undef, $order, $item, "$name -- nothing to match", 0);
+  }
+
+  {
+    reset_db();
+
+    # valid cvars without a stored value must keep matching via the config's
+    # default value - for a select without an explicit default that is the
+    # first option, which is what the user gets without any interaction in
+    # the frontend
+
+    my $name = "valid cvar matches first option default";
+
+    my $config = SL::DB::CustomVariableConfig->new(
+      module => 'IC',
+      type => 'select',
+      name => $name,
+      description => $name,
+      options => 'A##B##C',
+      searchable  => 0,
+      includeable => 0,
+      included_by_default => 0,
+      flags => "editable=0",
+    )->save->load;
+    push @test_cvar_config_ids, $config->id;
+
+    my $price_rule = SL::DB::PriceRule->new(
+      name  => $name,
+      price => 1,
+      type  => "customer",
+      items => [
+        SL::DB::PriceRuleItem->new(
+          custom_variable_configs => $config,
+          value_text              => "A",
+          type                    => "cvar",
+        ),
+      ],
+    )->save;
+
+    my $order = create_sales_order()->save->load;
+    my $item = $order->items_sorted->[0];
+
+    test($price_rule, $order, $item, "$name -- no stored value", 1);
+  }
+
+  {
+    reset_db();
+
+    # a disabled (invalid) cvar must not trigger a price rule - not even via
+    # the default value that cvar_by_name autovivifies for cvars without a
+    # stored value (e.g. parts created before the config existed or cloned parts)
+
+    my $name = "disabled cvar does not match";
+
+    my $config = SL::DB::CustomVariableConfig->new(
+      module => 'IC',
+      type => 'select',
+      name => $name,
+      description => $name,
+      options => 'A##B##C',
+      searchable  => 0,
+      includeable => 0,
+      included_by_default => 0,
+      flags => "editable=0",
+    )->save->load;
+    push @test_cvar_config_ids, $config->id;
+
+    my $price_rule = SL::DB::PriceRule->new(
+      name  => $name,
+      price => 1,
+      type  => "customer",
+      items => [
+        SL::DB::PriceRuleItem->new(
+          custom_variable_configs => $config,
+          value_text              => "A",
+          type                    => "cvar",
+        ),
+      ],
+    )->save;
+
+    my $order = create_sales_order()->save->load;
+    my $item = $order->items_sorted->[0];
+
+    # disable the cvar on the part, like unchecking the valid checkbox does
+    SL::DB::CustomVariableValidity->new(config_id => $config->id, trans_id => $item->part->id)->save;
+
+    test($price_rule, $order, $item, "$name -- no stored value, default would match", 0);
+
+    # even a stored value that would match must not trigger the rule
+    $item->part->cvar_by_name($name)->value("A");
+    $item->part->cvar_by_name($name)->save;
+
+    test($price_rule, $order, $item, "$name -- stored value matches", 0);
+  }
+
+  {
+    reset_db();
+
+    # same for editable cvar configs: the item's value is used for matching,
+    # but the part's cvar validity still gates it
+
+    my $name = "disabled editable cvar does not match";
+
+    my $config = SL::DB::CustomVariableConfig->new(
+      module => 'IC',
+      type => 'select',
+      name => $name,
+      description => $name,
+      options => 'A##B##C',
+      searchable  => 0,
+      includeable => 0,
+      included_by_default => 0,
+      flags => "editable=1",
+    )->save->load;
+    push @test_cvar_config_ids, $config->id;
+
+    my $price_rule = SL::DB::PriceRule->new(
+      name  => $name,
+      price => 1,
+      type  => "customer",
+      items => [
+        SL::DB::PriceRuleItem->new(
+          custom_variable_configs => $config,
+          value_text              => "A",
+          type                    => "cvar",
+        ),
+      ],
+    )->save;
+
+    my $order = create_sales_order()->save->load;
+    my $item = $order->items_sorted->[0];
+
+    $item->cvar_by_name($name)->value("A");
+    $item->cvar_by_name($name)->save;
+
+    # disable the cvar on the part
+    SL::DB::CustomVariableValidity->new(config_id => $config->id, trans_id => $item->part->id)->save;
+
+    test($price_rule, $order, $item, "$name -- item value matches", 0);
+  }
+
+  {
+    reset_db();
+
+    # valid editable cvars without a stored value must keep matching via the
+    # config's default value
+
+    my $name = "valid editable cvar matches default";
+
+    my $config = SL::DB::CustomVariableConfig->new(
+      module => 'IC',
+      type => 'select',
+      name => $name,
+      description => $name,
+      options => 'A##B##C',
+      searchable  => 0,
+      includeable => 0,
+      included_by_default => 0,
+      flags => "editable=1",
+    )->save->load;
+    push @test_cvar_config_ids, $config->id;
+
+    my $price_rule = SL::DB::PriceRule->new(
+      name  => $name,
+      price => 1,
+      type  => "customer",
+      items => [
+        SL::DB::PriceRuleItem->new(
+          custom_variable_configs => $config,
+          value_text              => "A",
+          type                    => "cvar",
+        ),
+      ],
+    )->save;
+
+    my $order = create_sales_order()->save->load;
+    my $item = $order->items_sorted->[0];
+
+    test($price_rule, $order, $item, "$name -- no stored value", 1);
   }
 }
 
