@@ -64,11 +64,11 @@ sub not_matching_sql_and_values {
     my $type = $def->{type};
     next unless $def->{$params{type}};
 
-    my $value = $def->{data}->(@args);
+    my ($value, $invalid) = $def->{data}->(@args);
 
     my $type_token = $def->{cvar_config} ? "custom_variable_configs_id = '$def->{cvar_config}'" : "type = '$type'";
 
-    if ($def->{exclude_nulls} && !defined $value) {
+    if ($invalid || ($def->{exclude_nulls} && !defined $value)) {
       push @tokens, $type_token;
     } else {
       my @sub_tokens;
@@ -115,14 +115,19 @@ sub generate_cvar_types {
   for my $config (@$cvar_configs) {
     # cvars can be pretty complicated, but most of that luckily doesn't affect price rule filtering:
     #   - editable flags are copied to submodule entries - so those need to be preferred
-    #   - cvars may be invalid - but in that case they just won't get crated so we won't find any
     #   - cvars may be restricted to partgroups, but again, in that case we simply won't find any
     #   - cvars may have different types of values () just like price_rule_items, but the ->value
     #     accessor already handles that, so we only need to set the price_rule type accordingly
+    #   - cvars may be invalid (disabled) - in that case they must not match any price rule.
+    #     this one is the only one that needs to be handled, see IC part
 
 
     my %data_by_module = (
       IC => sub {
+        # invalid cvars may still be autovivified, and a null check is not enough
+        # so return an explicit flag and let the not_matching_sql build something to exclude these
+        return (undef, 1) if !$_[1]->part->cvar_by_name($config->name)->is_valid;
+
         raw_value(
           $config->processed_flags->{editable}
             ? $_[1]->cvar_by_name($config->name)->value
