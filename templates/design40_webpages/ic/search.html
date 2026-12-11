@@ -84,6 +84,10 @@
         <th>[% 'Shop article' | $T8 %]</th>
         <td>[% L.yes_no_tag('shop', shop, default='', with_empty=1, empty_title='', class='wi-mediumsmall') %]</td>
       </tr>
+      <tr>
+        <th>[% 'Has serial number' | $T8 %]</th>
+        <td>[% L.select_tag('has_sernumber', [[1, LxERP.t8('Yes')], [0, LxERP.t8('No')]], with_empty = 1, class="wi-mediumsmall") %]</td>
+      </tr>
       [% CUSTOM_VARIABLES_FILTER_CODE %]
       <tr>
         <th class="caption" colspan="2"> [% 'Illustrations' | $T8 %]</th>
@@ -182,6 +186,7 @@
     <p>[% L.checkbox_tag('l_intnotes', label=LxERP.t8('Internal Notes'), value='Y') %]</p>
     <p>[% L.checkbox_tag('l_ean', label=LxERP.t8('EAN'), value='Y') %]</p>
     <p>[% L.checkbox_tag('l_shop', label=LxERP.t8('Shop article'), value='Y') %]</p>
+    <p>[% L.checkbox_tag('l_has_sernumber', label=LxERP.t8('Has serial number'), value='Y') %]</p>
     <p>[% L.checkbox_tag('l_projectnumber', label=LxERP.t8('Project Number'), value='Y') %]</p>
     <p>[% L.checkbox_tag('l_projectdescription', label=LxERP.t8('Project Description'), value='Y') %]</p>
     <p>[% L.checkbox_tag('l_name', label=LxERP.t8('Name in Selected Records'), value='Y') %]</p>

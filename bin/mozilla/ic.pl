@@ -201,6 +201,7 @@ sub generate_report {
     'unit'               => { 'text' => $locale->text('Unit'), },
     'weight'             => { 'text' => $locale->text('Weight'), },
     'shop'               => { 'text' => $locale->text('Shop article'), },
+    'has_sernumber'      => { 'text' => $locale->text('Has serial number'), },
     'type_and_classific' => { 'text' => $locale->text('Type'), },
     'projectnumber'      => { 'text' => $locale->text('Project Number'), },
     'projectdescription' => { 'text' => $locale->text('Project Description'), },
@@ -307,7 +308,7 @@ sub generate_report {
   my @itemstatus_keys = qw(active order_locked obsolete orphaned onhand short);
   my @callback_keys   = qw(onorder ordered rfq quoted bought sold partnumber partsgroup partsgroup_id serialnumber description
                            make model customer customer_partnumber
-                           drawing microfiche l_soldtotal l_deliverydate transdatefrom transdateto insertdatefrom insertdateto ean shop all
+                           drawing microfiche l_soldtotal l_deliverydate transdatefrom transdateto insertdatefrom insertdateto ean shop has_sernumber all
                            l_service l_assembly l_part);
 
   # calculate dependencies
@@ -321,6 +322,14 @@ sub generate_report {
   for my  $key (@itemstatus_keys, @callback_keys) {
     next if ($form->{itemstatus} ne $key && !$form->{$key});
     push @options, $optiontexts{$key};
+  }
+
+  my @binary_options = (
+    has_sernumber => $locale->text('Has serial number'),
+    shop          => $locale->text('Shop part'),
+  );
+  while (my ($key, $text) = splice(@binary_options, 0, 2)) {
+    push @options, $text . ': ' . ($form->{$key} ? $locale->text('Yes') : $locale->text('No')) if $form->{$key} // '' ne '';
   }
 
   # special case for lastcost
@@ -402,7 +411,7 @@ sub generate_report {
     linetotallistprice sellprice linetotalsellprice lastcost assembly_lastcost linetotallastcost
     priceupdate weight image drawing microfiche invnumber ordnumber quonumber
     transdate name serialnumber deliverydate ean projectnumber projectdescription
-    insertdate shop bookinggroup
+    insertdate shop has_sernumber bookinggroup
   );
 
   my $pricegroups = SL::DB::Manager::Pricegroup->get_all_sorted;
@@ -427,7 +436,7 @@ sub generate_report {
 
   %column_defs = (%column_defs, %column_defs_cvars, %column_defs_pricegroups);
   map { $column_defs{$_}->{visible} ||= $form->{"l_$_"} ? 1 : 0 } @columns;
-  map { $column_defs{$_}->{align}   = 'right' } qw(assembly_qty onhand sellprice listprice lastcost assembly_lastcost linetotalsellprice linetotallastcost linetotallistprice rop weight soldtotal shop price_factor_description bookinggroup), @pricegroup_columns;
+  map { $column_defs{$_}->{align}   = 'right' } qw(assembly_qty onhand sellprice listprice lastcost assembly_lastcost linetotalsellprice linetotallastcost linetotallistprice rop weight soldtotal shop has_sernumber price_factor_description bookinggroup), @pricegroup_columns;
 
   my @hidden_variables = (
     qw(l_subtotal l_linetotal searchitems itemstatus bom l_pricegroups insertdatefrom insertdateto),
@@ -443,7 +452,7 @@ sub generate_report {
 
   my $callback         = build_std_url('action=generate_report', grep { $form->{$_} } @hidden_variables);
 
-  my @sort_full        = qw(partnumber description ean onhand soldtotal deliverydate insertdate shop price_factor_description);
+  my @sort_full        = qw(partnumber description ean onhand soldtotal deliverydate insertdate shop has_sernumber price_factor_description);
   my @sort_no_revers   = qw(partsgroup invnumber ordnumber quonumber name image drawing serialnumber);
 
   foreach my $col (@sort_full) {
@@ -543,6 +552,9 @@ sub generate_report {
     # 'yes' and 'no' for boolean value shop
     if ($form->{l_shop}) {
       $row->{shop}{data} = $row->{shop}{data}? $::locale->text('yes') : $::locale->text('no');
+    }
+    if ($form->{l_has_sernumber}) {
+      $row->{has_sernumber}{data} = $row->{has_sernumber}{data}? $::locale->text('yes') : $::locale->text('no');
     }
 
     if (!$ref->{assemblyitem}) {
