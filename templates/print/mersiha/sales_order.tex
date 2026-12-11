@@ -133,6 +133,10 @@
     \medskip
   <%end notes_bottom%>%
 
+  <%if payment_terms%>%
+    \zahlung ~<%payment_terms%>\\
+  <%end payment_terms%>%
+
   <%if delivery_term%>%
     \lieferung ~<%delivery_term.description_long%>\\
   <%end delivery_term%>%
