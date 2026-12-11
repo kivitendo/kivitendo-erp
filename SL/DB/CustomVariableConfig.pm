@@ -100,7 +100,7 @@ sub type_dependent_default_value {
   my ($self) = @_;
 
   if ($self->type eq 'select') {
-    return (any { $_ eq $self->default_value } @{ $self->processed_options }) ? $self->default_value : $self->processed_options->[0];
+    return (defined $self->default_value && any { $_ eq $self->default_value } @{ $self->processed_options }) ? $self->default_value : $self->processed_options->[0];
   }
 
   if ($self->type eq 'multiselect') {
