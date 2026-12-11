@@ -137,6 +137,10 @@
     \medskip
   <%end notes_bottom%>%
 
+  <%if payment_terms%>%
+    \zahlung ~<%payment_terms%>\\
+  <%end payment_terms%>%
+
   <%if lead_time%>
     \lieferzeit ~<%lead_time.description_long%>\\
   <%end%>
