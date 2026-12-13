@@ -1293,8 +1293,8 @@ sub init_part {
   } elsif ( $::form->{id} ) {
     return SL::DB::Part->new(id => $::form->{id})->load; # used by inventory tab
   } else {
-    die "part_type missing" unless $::form->{part}{part_type};
-    return SL::DB::Part->new(part_type => $::form->{part}{part_type});
+    die "part_type missing" unless ($::form->{part_type} // $::form->{part}{part_type});
+    return SL::DB::Part->new(part_type => $::form->{part_type} // $::form->{part}{part_type});
   };
 }
 
