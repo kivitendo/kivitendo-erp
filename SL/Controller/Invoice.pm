@@ -594,7 +594,6 @@ sub action_files_pdf_export {
   foreach my $invoice (@{$invoices}) {
     my $record_type = $invoice->record_type;
     $record_type = 'invoice' if $record_type eq 'ar_transaction';
-    $record_type = 'invoice' if $record_type eq 'invoice_storno';
     my @file_objects = SL::File->get_all(
       object_type => $record_type,
       object_id   => $invoice->id,
