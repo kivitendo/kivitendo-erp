@@ -5399,6 +5399,7 @@ $self->{texts} = {
   'is missing'                  => '',
   'kbd Alt'                     => 'Alt',
   'kbd Ctrl'                    => 'Ctrl',
+  'kbd Enter'                   => 'Enter',
   'kbd Shift'                   => 'Shift',
   'kivitendo'                   => '',
   'kivitendo Homepage'          => '',
