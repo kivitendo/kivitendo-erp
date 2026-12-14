@@ -136,6 +136,11 @@ sub show_invoices {
 
   $main::auth->assert('dunning_edit');
 
+  $form->{sort_by}  //= 'customer';
+  $form->{sort_dir} //= 1;
+  my @filters         = qw(customer department_id dunning_level invnumber ordnumber payment_id invoice notes country minamount groupinvoices l_include_direct_debit l_include_credit_notes);
+  my $filter_str      = join '', map { '&' . $_ . '=' . $form->escape($form->{$_}) } grep { ($form->{$_} // '') ne '' } @filters;
+
   DN->get_invoices(\%myconfig, \%$form);
   $form->{title} = $locale->text('Start Dunning Process');
 
@@ -167,7 +172,7 @@ sub show_invoices {
 
   setup_dn_show_invoices_action_bar();
   $form->header();
-  print $form->parse_html_template("dunning/show_invoices");
+  print $form->parse_html_template("dunning/show_invoices", { filter_str => $filter_str });
 
   $main::lxdebug->leave_sub();
 }
