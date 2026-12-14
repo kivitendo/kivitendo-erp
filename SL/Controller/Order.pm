@@ -2525,7 +2525,7 @@ sub setup_edit_action_bar {
         ],
         action => [
           t8('Save and Sales Delivery Order'),
-          accesskey => 'alt+L',
+          accesskey => 'alt+D',
           call      => [ 'kivi.Order.save', {
               action             => 'save_and_new_record',
               warn_on_duplicates => $::instance_conf->get_order_warn_duplicate_parts,
