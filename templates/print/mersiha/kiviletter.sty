@@ -37,10 +37,9 @@
 \ifPDFTeX
   \RequirePackage[utf8]{inputenc}% Nur notwendig, wenn Basis älter als TL2018
   \RequirePackage[T1]{fontenc}
-  \RequirePackage{lmodern}
+  \RequirePackage{textcomp}
 
-  \RequirePackage{eurosym}
-  \DeclareUnicodeCharacter{20AC}{\euro}
+  \newcommand{\euro}{\texteuro}
 \else
   \RequirePackage{fontspec}
 \fi
