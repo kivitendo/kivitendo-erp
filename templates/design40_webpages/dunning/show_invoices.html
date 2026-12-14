@@ -2,6 +2,12 @@
 [% USE HTML %]
 [% USE L %]
 [% USE LxERP %]
+[% USE P %]
+[% BLOCK sortable_header %]
+[% SET new_sort_dir = new_sort_by == sort_by ? 1 - sort_dir : sort_dir %]
+[% P.link_tag('dn.pl?action=show_invoices&sort_by=' _ new_sort_by _ '&sort_dir=' _ new_sort_dir _ filter_str, link_text) %]
+[% IF sort_by == new_sort_by %][% L.img_tag(src='image/' _ (sort_dir == 1 ? 'down' : 'up') _ '.png') %][% END %]
+[% END %]
 
 [% SET all_active = 1 %][% FOREACH row = DUNNINGS %][% IF !row.active %][% SET all_active = 0 %][% LAST %][% END %][% END %]
 [% SET all_email = 1 %] [% FOREACH row = DUNNINGS %][% IF !row.email %][% SET all_email = 0 %]  [% LAST %][% END %][% END %]
@@ -34,15 +40,15 @@
       <label for="selectall_include_invoices">[% 'Original Invoices?' | $T8 %]</label>
       [% L.checkbox_tag('selectall_include_invoices', checkall='INPUT[name*=include_invoice_]', checked=all_include_invoices) %]
     </th>
-    <th>[% 'Customername' | $T8 %]</th>
+    <th>[% INCLUDE sortable_header new_sort_by='customer' link_text=LxERP.t8('Customername') %]</th>
     <th>[% 'Department' | $T8 %]</th>
     <th>[% 'Language' | $T8 %]</th>
     <th>[% 'Type' | $T8 %]</th>
-    <th>[% 'Invno.' | $T8 %]</th>
-    <th>[% 'Invdate' | $T8 %]</th>
-    <th>[% 'Inv. Duedate' | $T8 %]</th>
-    <th class="right">[% 'Amount' | $T8 %]</th>
-    <th class="right">[% 'Open Amount' | $T8 %]</th>
+    <th>[% INCLUDE sortable_header new_sort_by='invnumber' link_text=LxERP.t8('Invno.') %]</th>
+    <th>[% INCLUDE sortable_header new_sort_by='transdate' link_text=LxERP.t8('Invdate') %]</th>
+    <th>[% INCLUDE sortable_header new_sort_by='duedate' link_text=LxERP.t8('Inv. Duedate') %]</th>
+    <th class="right">[% INCLUDE sortable_header new_sort_by='amount' link_text=LxERP.t8('Amount') %]</th>
+    <th class="right">[% INCLUDE sortable_header new_sort_by='open_amount' link_text=LxERP.t8('Open Amount') %]</th>
     <th>[% 'Dunning Duedate' | $T8 %]</th>
     <th class="right">[% 'Total Fees' | $T8 %]</th>
     <th class="right">[% 'Interest' | $T8 %]</th>

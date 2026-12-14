@@ -676,6 +676,20 @@ sub get_invoices {
   }
   my $paid = ($form->{l_include_credit_notes}) ? "WHERE (a.paid <> a.amount)" : "WHERE (a.paid < a.amount)";
 
+  my $sort_dir = $form->{sort_dir} ? 'ASC' : 'DESC';
+
+  my %valid_sorts = (
+    customer    => "lower(ct.name) ${sort_dir}, transdate ASC, duedate ASC",
+    invnumber   => "lower(a.invnumber) ${sort_dir}",
+    transdate   => "transdate ${sort_dir}, lower(ct.name) ASC",
+    duedate     => "duedate ${sort_dir}, lower(ct.name) ASC",
+    amount      => "amount ${sort_dir}",
+    open_amount => "open_amount ${sort_dir}",
+  );
+
+  my $sort_by = $form->{sort_by} ||= 'customer';
+  $sort_by    = $valid_sorts{ $sort_by } // $valid_sorts{customer};
+
   $query =
     qq|SELECT
          a.id, a.invoice, a.ordnumber, a.transdate, a.invnumber, a.amount, a.language_id,
@@ -735,7 +749,7 @@ sub get_invoices {
 
        $where
 
-       ORDER BY ct.name, a.id, transdate, duedate |;
+       ORDER BY ${sort_by} |;
   my $sth = prepare_execute_query($form, $dbh, $query, $id_for_max_dunning_level, @values);
 
   $form->{DUNNINGS} = [];
