@@ -58,6 +58,7 @@ use SL::Helper::UserPreferences::PartPickerSearch;
 use SL::Helper::UserPreferences::TimeRecording;
 use SL::Helper::UserPreferences::UpdatePositions;
 use SL::Helper::UserPreferences::ItemInputPosition;
+use SL::Helper::UserPreferences::DefaultBins;
 
 use strict;
 
@@ -495,6 +496,10 @@ sub order_item_input_position {
   SL::Helper::UserPreferences::ItemInputPosition->new()->get_order_item_input_position();
 }
 
+sub transfer_mobile_dest_bin_id {
+  SL::Helper::UserPreferences::DefaultBins->new()->get_transfer_mobile_dest_bin_id();
+}
+
 sub save_preferences {
   $main::lxdebug->enter_sub();
 
@@ -546,6 +551,9 @@ sub save_preferences {
   }
   if (exists $form->{order_item_input_position}) {
     SL::Helper::UserPreferences::ItemInputPosition->new()->store_order_item_input_position($form->{order_item_input_position})
+  }
+  if (exists $form->{transfer_mobile_dest_bin_id}) {
+    SL::Helper::UserPreferences::DefaultBins->new()->store_transfer_mobile_dest_bin_id($form->{transfer_mobile_dest_bin_id});
   }
 
   $main::lxdebug->leave_sub();

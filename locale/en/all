@@ -1215,6 +1215,7 @@ $self->{texts} = {
   'Default country'             => '',
   'Default currency'            => '',
   'Default currency missing!'   => '',
+  'Default destination bin for mobile transfer' => '',
   'Default hourly rate for new customers' => '',
   'Default means "if no language selected then..."' => '',
   'Default output medium'       => '',

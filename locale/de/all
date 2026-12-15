@@ -1215,6 +1215,7 @@ $self->{texts} = {
   'Default country'             => 'Vorausgewähltes Land',
   'Default currency'            => 'Standardwährung',
   'Default currency missing!'   => 'Standardwährung fehlt!',
+  'Default destination bin for mobile transfer' => 'Voreingestellter Lagerplatz für mobiles Umlagern',
   'Default hourly rate for new customers' => 'Standard-Stundensatz für neue Kunden',
   'Default means "if no language selected then..."' => 'Standard bedeutet "wenn keine Sprache ausgewählt, dann..."',
   'Default output medium'       => 'Standardausgabekanal',
