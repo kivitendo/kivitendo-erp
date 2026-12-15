@@ -1,11 +1,11 @@
 namespace('kivi.InventoryMobile', function(ns) {
 
   ns.check_part = () => {
-    const ean = $('#ean').val();
-    const data = [];
+    const partnumber = $('#partnumber').val();
+    const data       = [];
 
-    data.push({ name: 'action', value: 'Inventory/transfer_check_part_mobile' });
-    data.push({ name: 'ean',    value: ean });
+    data.push({ name: 'action',     value: 'Inventory/transfer_check_part_mobile' });
+    data.push({ name: 'partnumber', value: partnumber });
     $.get("controller.pl", data, kivi.eval_json_result);
   };
 
@@ -46,7 +46,7 @@ namespace('kivi.InventoryMobile', function(ns) {
   ns.onScanSuccess = async (decodedText, decodedResult) => {
     ns.stopCamera();
 
-    $('#ean').val(decodedText).change();
+    $('#partnumber').val(decodedText).change();
     ns.check_part();
   };
 

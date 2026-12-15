@@ -657,9 +657,9 @@ sub action_transfer_select_part_mobile {
 sub action_transfer_check_part_mobile {
   my ($self) = @_;
 
-  my $ean = $::form->{ean};
+  my $partnumber = $::form->{partnumber};
 
-  my $parts = SL::DB::Manager::Part->get_all(where => [ean => $ean,
+  my $parts = SL::DB::Manager::Part->get_all(where => [partnumber => $partnumber,
                                                        or  => [obsolete => 0, obsolete => undef] ],
                                              limit => 2);
   my $found = scalar @$parts;    # 0, 1, or 2
@@ -672,13 +672,13 @@ sub action_transfer_check_part_mobile {
     return $::dispatcher->end_request;
 
   } else {
-    my $text = $found == 0 ? t8('no part found by ean')
-                           : t8('more than one part found by ean');
+    my $text = $found == 0 ? t8('no part found by partnumber')
+                           : t8('more than one part found by partnumber');
 
     my %error_params = (
       title => SL::Presenter::EscapedText::escape(t8('Part not found')),
       text  => SL::Presenter::EscapedText::escape($text),
-      input => SL::Presenter::EscapedText::escape($ean)
+      input => SL::Presenter::EscapedText::escape($partnumber)
     );
 
     return $self->js
