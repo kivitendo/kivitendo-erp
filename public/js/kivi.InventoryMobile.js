@@ -63,8 +63,7 @@ namespace('kivi.InventoryMobile', function(ns) {
   };
 
   ns.startCamera = () => {
-    ns.html5Qrcode = new Html5Qrcode("EANreader",
-                                     { formatsToSupport: [ Html5QrcodeSupportedFormats.EAN_13 ] });
+    ns.html5Qrcode = new Html5Qrcode("EANreader");
     ns.html5Qrcode.start({ facingMode: "environment" },
                          { fps: 10,
                            qrbox: { width: 190, height: 140}
