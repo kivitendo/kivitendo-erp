@@ -20,6 +20,7 @@ use SL::DBUtils;
 use SL::Helper::Flash;
 use SL::Helper::Inventory qw(get_stock);
 use SL::Helper::Number qw(_parse_number);
+use SL::Helper::UserPreferences::DefaultBins;
 use SL::Controller::Helper::ReportGenerator;
 use SL::Controller::Helper::GetModels;
 use SL::Presenter::EscapedText qw();
@@ -721,13 +722,15 @@ sub action_transfer_select_dest_bin_mobile {
 
   die "no quantities selected" if all { $_ == 0 } map { _parse_number($_->{qty}) } @{$::form->{qtys}};
 
-  my $part = SL::DB::Part->new(id => $::form->{part_id})->load;
+  my $part           = SL::DB::Part->new(id => $::form->{part_id})->load;
+  my $default_bin_id = SL::Helper::UserPreferences::DefaultBins->new()->get_transfer_mobile_dest_bin_id();
 
   # Store transfer info entered so far in session.
   my $session_value_key = $::auth->create_unique_session_value($::form->{qtys});
 
   $self->render('inventory/transfer_select_dest_bin', { },
                 part              => $part,
+                default_bin_id    => $default_bin_id,
                 session_value_key => $session_value_key,);
 }
 
