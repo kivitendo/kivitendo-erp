@@ -39,7 +39,7 @@ sub _init {
 
   $self->{variable_content_types}        ||= {};
   $self->{variable_content_types}->{$_}    = lc $self->{variable_content_types}->{$_} for keys %{ $self->{variable_content_types} };
-  $self->{default_variable_content_type}   = 'text';
+  $self->{default_content_type}          ||= 'text';
 
   $self->{error}     = undef;
   $self->{quot_re}   = '"';
