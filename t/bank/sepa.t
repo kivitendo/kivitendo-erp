@@ -1,4 +1,4 @@
-use Test::More tests => 33;
+use Test::More tests => 36;
 
 use strict;
 
@@ -9,6 +9,7 @@ use Carp;
 use Support::TestSetup;
 use Test::Exception;
 
+use SL::DBUpgrade2;
 use SL::SEPA;
 use SL::SEPA::XML;
 use SL::Dev::CustomerVendor qw(new_customer new_vendor);
@@ -314,6 +315,28 @@ sub test_sepa_combined_skonto_and_credit_note {
     @{ SL::DB::Manager::AccTransaction->get_all(where => [ trans_id => $invoice12skonto_1->id ]) };
   is(scalar @skonto_lines, 1, "one skonto line");
   is($skonto_lines[0]->project_id, $project->id, "skonto line has project");
+
+  # 1.4 the upgrade sets the project for skonto booked by a SEPA export before,
+  # but not for skonto booked by hand
+  my @sepa_skonto_ids = map { $_->acc_trans_id } $skonto_lines[0], @{ $acc_trans_skonto };
+  my $by_hand         = SL::DB::AccTransaction->new(trans_id   => $invoice12skonto_1->id,
+                                                    chart_id   => $skonto_lines[0]->chart_id,
+                                                    chart_link => $skonto_lines[0]->chart_link,
+                                                    amount     => 0.01,
+                                                    transdate  => $dt,
+                                                    taxkey     => 0,
+                                                    tax_id     => $skonto_lines[0]->tax_id)->save;
+  SL::DB::Manager::AccTransaction->update_all(set => { project_id => undef }, where => [ acc_trans_id => \@sepa_skonto_ids ]);
+
+  my $error = SL::DBUpgrade2->new(form => $::form, return_on_error => 1)
+    ->process_query(SL::DB->client->dbh, 'sql/Pg-upgrade2/acc_trans_skonto_project.sql');
+  is($error, undef, "upgrade acc_trans_skonto_project runs");
+
+  my @projects = map { $_->project_id } @{ SL::DB::Manager::AccTransaction->get_all(where => [ acc_trans_id => \@sepa_skonto_ids ]) };
+  is_deeply(\@projects, [ ($project->id) x 3 ], "upgrade sets project of skonto line and tax correction booked by SEPA");
+  $by_hand->load;
+  is($by_hand->project_id, undef, "upgrade leaves skonto booked by hand without project");
+  $by_hand->delete;
 
   # 2. and subtracted from one purchase invoice
   $invoice1234_2->load();

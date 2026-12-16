@@ -1,4 +1,4 @@
-use Test::More tests => 478;
+use Test::More tests => 488;
 
 use strict;
 
@@ -10,6 +10,7 @@ use Support::TestSetup;
 use Test::Exception;
 use List::Util qw(sum);
 
+use SL::DBUpgrade2;
 use SL::DB::AccTransaction;
 use SL::DB::BankTransactionAccTrans;
 use SL::DB::Buchungsgruppe;
@@ -56,6 +57,7 @@ sub clear_up {
   SL::DB::Manager::Exchangerate->delete_all(all => 1);
   SL::DB::Manager::Currency->delete_all(where => [ name => 'CUR' ]);
   SL::DB::Manager::Currency->delete_all(where => [ name => 'USD' ]);
+  SL::DB::Manager::Project->delete_all(all => 1);
   # SL::DB::Manager::Default->delete_all(all => 1);
 };
 
@@ -123,6 +125,7 @@ test_fuzzy_skonto_pt();
 test_fuzzy_skonto_pt_not_in_range();
 reset_state();
 test_sepa_export_endtoend();
+test_skonto_project_upgrade();
 # remove all created data at end of test
 clear_up();
 
@@ -222,6 +225,7 @@ sub test_ar_transaction {
       currency_id  => $currency_id,
       transactions => [],
       payment_id   => $params{payment_id} || undef,
+      globalproject_id => $params{globalproject_id},
       record_type  => $params{record_type} // 'ar_transaction',
       notes        => 'test_ar_transaction',
   );
@@ -343,6 +347,49 @@ sub test_skonto_exact {
   is($bt->invoice_amount     , '113.05000' , "$testname: bt invoice amount was assigned");
 
 };
+
+sub test_skonto_project_upgrade {
+
+  my $testname = 'test_skonto_project_upgrade';
+
+  my $project = create_project(projectnumber => 'bt-skonto', description => 'Bank Skonto');
+  $ar_transaction = test_ar_transaction(invnumber        => 'salesinv skonto project',
+                                        payment_id       => $payment_terms->id,
+                                        globalproject_id => $project->id,
+                                       );
+
+  my $bt = create_bank_transaction(record        => $ar_transaction,
+                                   bank_chart_id => $bank->id,
+                                   transdate     => $dt,
+                                   valutadate    => $dt,
+                                   amount        => $ar_transaction->amount_less_skonto
+                                  ) or die "Couldn't create bank_transaction";
+
+  $::form->{invoice_ids}     = { $bt->id => [ $ar_transaction->id ] };
+  $::form->{invoice_skontos} = { $bt->id => [ 'with_skonto_pt' ] };
+
+  save_btcontroller_to_string();
+
+  # skonto line of the invoice and both lines of the skonto tax correction
+  my @skonto_ids = map  { $_->acc_trans_id }
+                   grep { $_->chart_id == $tax->skonto_sales_chart_id }
+                   @{ SL::DB::Manager::AccTransaction->get_all(where => [ trans_id => $ar_transaction->id ]) };
+  my $rl_skonto  = SL::DB::Manager::RecordLink->get_all(where => [ from_table => 'ar', from_id => $ar_transaction->id, to_table => 'gl' ]);
+  push @skonto_ids, map { $_->acc_trans_id } @{ SL::DB::Manager::AccTransaction->get_all(where => [ trans_id => $rl_skonto->[0]->to_id ]) };
+  is(scalar @skonto_ids, 3, "$testname: skonto line and tax correction booked");
+  is(SL::DB::Manager::BankTransactionAccTrans->get_all_count(where => [ acc_trans_id => \@skonto_ids ]), 3,
+     "$testname: skonto lines are linked to the bank transaction");
+
+  # the upgrade sets the project for skonto booked by a bank transaction before
+  SL::DB::Manager::AccTransaction->update_all(set => { project_id => undef }, where => [ acc_trans_id => \@skonto_ids ]);
+
+  my $error = SL::DBUpgrade2->new(form => $::form, return_on_error => 1)
+    ->process_query(SL::DB->client->dbh, 'sql/Pg-upgrade2/acc_trans_skonto_project.sql');
+  is($error, undef, "$testname: upgrade runs");
+
+  my @projects = map { $_->project_id } @{ SL::DB::Manager::AccTransaction->get_all(where => [ acc_trans_id => \@skonto_ids ]) };
+  is_deeply(\@projects, [ ($project->id) x 3 ], "$testname: upgrade sets project of skonto line and tax correction");
+}
 
 sub test_bt_error {
 
