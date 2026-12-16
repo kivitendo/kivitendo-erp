@@ -19,6 +19,7 @@
       [% L.hidden_tag("converted_from_record_item_id[+]",       ITEM.converted_from_record_item_id) %]
       [% L.hidden_tag("order.orderitems[+].id", ITEM.id, id='item_' _ ID) %]
       [% L.hidden_tag("order.orderitems[].parts_id", ITEM.parts_id) %]
+      [% L.hidden_tag("order.orderitems[].stock_info", ITEM.stock_info, class="data-stock-info") %]
       [% L.hidden_tag("basket_item_ids[+]", ITEM.basket_item_id) %]
       [% L.hidden_tag("subtotal[]", ITEM.subtotal) %]
     </td>
@@ -62,6 +63,12 @@
       [%- L.div_tag(LxERP.format_amount(ITEM.shipped_qty, 2, 0) _ ' ' _ HTML.escape(ITEM.unit), name="shipped_qty", class="numeric") %]
     </td>
     [%- END -%]
+    [% IF SELF.type_data.features('stock') %]
+    <td class="right">
+      <span id="stock_[% ID %]" class="data-stock-qty">[% SELF.calculate_stock_in_out(ITEM) %] [% ITEM.unit | html %]</span>
+      [% P.button_tag("kivi.StockDialog.open_stock_in_out_dialog(this, '" _ in_out _"')", "?") %]
+    </td>
+    [%- END %]
     <td>
       [% L.input_tag("order.orderitems[].qty_as_number",
                       ITEM.qty_as_number,
@@ -78,7 +85,7 @@
                        default = ITEM.price_factor_id,
                        title_key = 'description',
                        with_empty = 1,
-                       class="recalc wi-mediumsmall") %]
+                       class="recalc wi-verysmall") %]
     </td>
     <td>
       [% L.select_tag("order.orderitems[].unit",
@@ -86,7 +93,7 @@
                       default = ITEM.unit,
                       title_key = 'name',
                       value_key = 'name',
-                      class = 'unitselect wi-mediumsmall') %]
+                      class = 'unitselect wi-verysmall') %]
     </td>
     <td>
       [% L.button_tag("kivi.Order.price_chooser_item_row(this)",
@@ -135,7 +142,7 @@
                          disabled=(EDIT_DISCOUNT? 1 : '')) %]
       </div>
     </td>
-    <td>[% L.div_tag(LxERP.format_amount(ITEM.linetotal, 2, 0), name="linetotal", class="numeric") %]</td>
+    <td>[% L.div_tag(LxERP.format_amount(ITEM.linetotal, 2, 0), name="linetotal", class="numeric position_optional_" _ ITEM.optional) %]</td>
   </tr>
   <tr [% IF !MYCONFIG.show_form_details %]style="display:none"[% END %]>
     <td colspan="100%">

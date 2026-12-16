@@ -95,10 +95,7 @@ sub new_from_workflow {
 
   foreach my $item (@{ $source_object->items }) {
     # autovivify all cvars that are not in the form (cvars_by_config can do it).
-    # workaround to pre-parse number-cvars (parse_custom_variable_values does not parse number values).
-    foreach my $var (@{ $item->cvars_by_config }) {
-      $var->unparsed_value($::form->parse_amount(\%::myconfig, $var->{__unparsed_value})) if ($var->config->type eq 'number' && exists($var->{__unparsed_value}));
-    }
+    $item->cvars_by_config;
     $item->parse_custom_variable_values;
   }
 
@@ -248,14 +245,22 @@ sub save {
     die t8('The action you\'ve chosen has not been executed because the document does not contain any item yet.');
   }
 
+  # Test for no transaction description
+  if (! $record->transaction_description
+
+      # Storno record types are filled automatically, so skip the check for them
+      && ($record->record_type !~ m/_storno$/)
+
+      && !grep { $record->record_type eq $_ }
+         @{$::instance_conf->get_allowed_documents_with_no_transaction_description() || []}) {
+    die t8('The action you\'ve chosen has not been executed because the transaction description is empty.');
+  }
+
   $record->calculate_prices_and_taxes() if $record->type_data->features('price_tax');
 
   foreach my $item (@{ $record->items }) {
     # autovivify all cvars that are not in the form (cvars_by_config can do it).
-    # workaround to pre-parse number-cvars (parse_custom_variable_values does not parse number values).
-    foreach my $var (@{ $item->cvars_by_config }) {
-      $var->unparsed_value($::form->parse_amount(\%::myconfig, $var->{__unparsed_value})) if ($var->config->type eq 'number' && exists($var->{__unparsed_value}));
-    }
+    $item->cvars_by_config;
     $item->parse_custom_variable_values;
   }
 
@@ -472,6 +477,7 @@ sub generate_doc {
           longdescription => 'html',
           partnotes       => 'html',
           notes           => 'html',
+          notes_bottom    => 'html',
           $::form->get_variable_content_types_for_cvars,
         },
       );

@@ -4,7 +4,7 @@ use strict;
 use parent qw(SL::Controller::Base);
 
 use SL::Helper::Flash qw(flash_later);
-use SL::Helper::Number qw(_format_number _parse_number);
+use SL::Helper::Number qw(_format_number);
 use SL::Presenter::Tag qw(select_tag div_tag);
 use SL::Presenter::DeliveryOrder qw(delivery_order_status_line);
 use SL::Locale::String qw(t8);
@@ -34,7 +34,6 @@ use SL::DB::Translation;
 use SL::DB::TransferType;
 use SL::DB::ValidityToken;
 use SL::DB::EmailJournal;
-use SL::DB::Warehouse;
 use SL::DB::Bin;
 use SL::DB::Helper::RecordLink qw(set_record_link_conversions RECORD_ID RECORD_TYPE_REF RECORD_ITEM_ID RECORD_ITEM_TYPE_REF);
 use SL::DB::Helper::TypeDataProxy;
@@ -75,15 +74,11 @@ use Rose::Object::MakeMethods::Generic (
 
 
 # safety
-__PACKAGE__->run_before('check_auth',
-  except => [ qw(
-    update_stock_information
-    ) ]);
+__PACKAGE__->run_before('check_auth');
 
 __PACKAGE__->run_before('check_auth_for_edit',
   except => [ qw(
-    update_stock_information edit
-    stock_in_out_dialog load_second_rows
+    edit load_second_rows
     ) ]);
 
 __PACKAGE__->run_before('get_unalterable_data',
@@ -993,110 +988,6 @@ sub action_return_from_create_part {
 
 }
 
-sub action_stock_in_out_dialog {
-  my ($self) = @_;
-
-  my $part        = SL::DB::Part->load_cached($::form->{parts_id}) or die "need parts_id";
-  my $unit        = SL::DB::Unit->load_cached($::form->{unit}) or die "need unit";
-  my $stock       = $::form->{stock};
-  my $row         = $::form->{row};
-  my $item_id     = $::form->{item_id};
-  my $qty         = _parse_number($::form->{qty_as_number});
-  my $row_ui_id   = $::form->{row_ui_id};
-  my $next_button = $::form->{next_button} eq 'true';
-
-  my $inout = $self->type_data->properties("transfer");
-
-  my @contents   = DO->get_item_availability(parts_id => $part->id);
-  my $stock_info = DO->unpack_stock_information(packed => $stock);
-
-  $self->merge_stock_data($stock_info, \@contents, $part, $unit);
-
-  my $delivered = $self->order->delivered;
-  $self->render("delivery_order/stock_dialog", { layout => 0 },
-    WHCONTENTS  => \@contents,
-    STOCK_INFO  => $stock_info,
-    WAREHOUSES  => !$delivered ? SL::DB::Manager::Warehouse->get_all(query => [ or => [ invalid => 0, invalid => undef ]], with_objects=> ["bins",]) : [],
-    part        => $part,
-    do_qty      => $qty,
-    do_unit     => $unit->name,
-    delivered   => $self->order->delivered,
-    row         => $row,
-    item_id     => $item_id,
-    in_out      => $inout,
-    row_ui_id   => $row_ui_id,
-    next_button => $next_button,
-  );
-}
-
-sub action_add_stock_in_line_to_dialog {
-  my ($self) = @_;
-
-  my $do_qty       = _parse_number($::form->{do_qty});
-  my $qty_sum   = $::form->{qty_sum};
-  my $row_count = $::form->{row_count};
-  my $part      = SL::DB::Part->load_cached($::form->{parts_id}) or die "need parts_id";
-
-  my $row_as_html = $self->p->render('delivery_order/stock_dialog/_stock_in_new_row',
-    WAREHOUSES => SL::DB::Manager::Warehouse->get_all(with_objects=> ["bins",]),
-    PART => $part,
-    pos  => $row_count + 1,
-    remaining_qty => $do_qty - $qty_sum,
-  );
-
-  $self->js->append('#stock-in-out-table tbody', $row_as_html)->render();
-}
-
-sub action_update_stock_information {
-  my ($self) = @_;
-
-  my $stock_info = $::form->{stock_info};
-  my $unit = $::form->{unit};
-  my $yaml = SL::YAML::Dump($stock_info);
-  my $stock_qty = $self->calculate_stock_in_out_from_stock_info($unit, $stock_info);
-
-  my $response = {
-    stock_info => $yaml,
-    stock_qty => $stock_qty,
-  };
-  $self->render(
-    \ SL::JSON::to_json($response),
-    { layout => 0, type => 'json', process => 0 }
-  );
-}
-
-sub merge_stock_data {
-  my ($self, $stock_info, $contents, $part, $unit) = @_;
-  # TODO rewrite to mapping
-
-  if (!$self->order->delivered) {
-    for my $row (@$contents) {
-      # row here is in parts units. stock is in item units
-      $row->{available_qty} = _format_number(
-        $part->unit_obj->convert_to($row->{qty}, $unit)
-      );
-
-      for my $sinfo (@{ $stock_info }) {
-        next if $row->{bin_id}       != $sinfo->{bin_id} ||
-                $row->{warehouse_id} != $sinfo->{warehouse_id} ||
-                $row->{chargenumber} ne $sinfo->{chargenumber} ||
-                $row->{bestbefore}   ne $sinfo->{bestbefore};
-
-        $row->{"stock_$_"} = $sinfo->{$_}
-          for qw(qty unit error delivery_order_items_stock_id);
-      }
-    }
-
-  } else {
-    for my $sinfo (@{ $stock_info }) {
-      my $bin = SL::DB::Bin->load_cached($sinfo->{bin_id});
-      $sinfo->{warehousedescription} = $bin->warehouse->description;
-      $sinfo->{bindescription}       = $bin->description;
-      map { $sinfo->{"stock_$_"}      = $sinfo->{$_} } qw(qty unit);
-    }
-  }
-}
-
 # load the second row for one or more items
 #
 # This action gets the html code for all items second rows by rendering a template for
@@ -1108,7 +999,7 @@ sub action_load_second_rows {
     my $idx  = first_index { $_ eq $item_id } @{ $::form->{orderitem_ids} };
     my $item = $self->order->items_sorted->[$idx];
 
-    $self->js_load_second_row($item, $item_id, 0);
+    $self->js_load_second_row($item, $item_id);
   }
 
   # for lastcosts change-callback
@@ -1473,17 +1364,7 @@ sub action_render_item_selection {
 }
 
 sub js_load_second_row {
-  my ($self, $item, $item_id, $do_parse) = @_;
-
-  if ($do_parse) {
-    # Parse values from form (they are formated while rendering (template)).
-    # Workaround to pre-parse number-cvars (parse_custom_variable_values does not parse number values).
-    # This parsing is not necessary at all, if we assure that the second row/cvars are only loaded once.
-    foreach my $var (@{ $item->cvars_by_config }) {
-      $var->unparsed_value($::form->parse_amount(\%::myconfig, $var->{__unparsed_value})) if ($var->config->type eq 'number' && exists($var->{__unparsed_value}));
-    }
-    $item->parse_custom_variable_values;
-  }
+  my ($self, $item, $item_id) = @_;
 
   my $row_as_html = $self->p->render('delivery_order/tabs/_second_row', ITEM => $item, TYPE => $self->type);
 
@@ -1798,17 +1679,16 @@ sub make_item {
 
     for my $line (@{ DO->unpack_stock_information(packed => $stock_info) }) {
       # lookup existing or make new
-      my $obj = delete $existing{$line->{delivery_order_items_stock_id}}
+      my $obj = delete $existing{$line->{order_items_stock_id}}
              // SL::DB::DeliveryOrderItemsStock->new;
 
       # assign attributes
       $obj->$_($line->{$_}) for qw(bin_id warehouse_id chargenumber qty unit);
-      $obj->bestbefore_as_date($line->{bestbefore})
-        if $line->{bestbefore} && $::instance_conf->get_show_bestbefore;
+      $obj->bestbefore_as_date($line->{bestbefore}) if $::instance_conf->get_show_bestbefore;
       push @save, $obj if $obj->qty;
     }
 
-    $item->delivery_order_stock_entries(@save);
+    $item->delivery_order_stock_entries(\@save);
   }
 
   $item->assign_attributes(%$attr);
@@ -1902,7 +1782,10 @@ sub setup_custom_shipto_from_form {
     };
 
     $custom_shipto->assign_attributes(%$shipto_attrs);
-    $custom_shipto->cvar_by_name($_)->value($shipto_cvars->{$_}) for keys %$shipto_cvars;
+
+    # The cvar values come from form. So they are unparsed and must be parsed before saving.
+    $custom_shipto->cvar_by_name($_)->unparsed_value($shipto_cvars->{$_}) for keys %$shipto_cvars;
+    $custom_shipto->parse_custom_variable_values;
   }
 }
 
@@ -1914,10 +1797,7 @@ sub get_unalterable_data {
 
   foreach my $item (@{ $self->order->items }) {
     # autovivify all cvars that are not in the form (cvars_by_config can do it).
-    # workaround to pre-parse number-cvars (parse_custom_variable_values does not parse number values).
-    foreach my $var (@{ $item->cvars_by_config }) {
-      $var->unparsed_value($::form->parse_amount(\%::myconfig, $var->{__unparsed_value})) if ($var->config->type eq 'number' && exists($var->{__unparsed_value}));
-    }
+    $item->cvars_by_config;
     $item->parse_custom_variable_values;
   }
 }
@@ -2045,7 +1925,7 @@ sub pre_render {
   $self->get_item_cvpartnumber($_) for @{$self->order->items_sorted};
 
   $::request->{layout}->use_javascript("${_}.js") for qw(
-    kivi.SalesPurchase kivi.DeliveryOrder kivi.File calculate_qty kivi.Validator
+    kivi.SalesPurchase kivi.DeliveryOrder kivi.StockDialog kivi.File calculate_qty kivi.Validator
     follow_up show_history
     );
   $self->setup_edit_action_bar;
@@ -2372,22 +2252,6 @@ sub save_history {
     snumbers    => $snumbers,
     addition    => $addition,
   )->save;
-}
-
-sub calculate_stock_in_out_from_stock_info {
-  my ($self, $unit, $stock_info) = @_;
-
-  return "" if !$unit;
-
-  my %units_by_name = map { $_->name => $_ } @{ SL::DB::Manager::Unit->get_all };
-
-  my $sum      = sum0 map {
-    $units_by_name{$_->{unit}}->convert_to($_->{qty}, $units_by_name{$unit})
-  } @$stock_info;
-
-  my $content  = _format_number($sum, 2) . ' ' . $unit;
-
-  return $content;
 }
 
 sub calculate_stock_in_out {

@@ -22,7 +22,7 @@
                             action={set_multi_items='kivi.Order.add_multi_items'},
                             classification_id=SELF.part_picker_classification_ids.as_list.join(','),
                             not_order_locked=SELF.type_data.no_order_locked_parts,
-                            $PARAM_KEY=PARAM_VAL) %]</td>
+                            $PARAM_KEY=PARAM_VAL) %]
     </td>
     <td>
           [% SET type_options = [[ 'part', LxERP.t8('Part') ], [ 'assembly', LxERP.t8('Assembly') ], [ 'service', LxERP.t8('Service') ], [ 'assortment', LxERP.t8('Assortment')] ] %]
@@ -32,6 +32,9 @@
     [%- IF (SELF.type == "sales_order_intake" || SELF.type == "sales_order" || SELF.type == "purchase_order" || SELF.type == "purchase_order_confirmation") -%]
     <td></td>
     [%- END -%]
+    [%- IF SELF.type_data.features('stock') %]
+    <td></td>
+    [%- END %]
     <td>
         [% L.input_tag('add_item.qty_as_number', '', placeholder="1", size = 5, class="add_item_input numeric wi-verysmall") %]
         [% L.hidden_tag('add_item.unit', SELF.created_part.unit, class="add_item_input") %]

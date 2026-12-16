@@ -891,10 +891,11 @@ sub form_footer {
 
   $form->{oldinvtotal} = $form->{invtotal};
 
-  my $shipto_cvars       = SL::DB::Shipto->new->cvars_by_config;
+  my $shipto_cvars      = SL::DB::Shipto->new->cvars_by_config;
   foreach my $var (@{ $shipto_cvars }) {
     my $name = "shiptocvar_" . $var->config->name;
-    $var->value($form->{$name}) if exists $form->{$name};
+    $var->unparsed_value($form->{$name}) if exists $form->{$name};
+    $var->parse_value();
   }
 
   print $form->parse_html_template('is/form_footer', {
@@ -1011,7 +1012,6 @@ sub update {
         map { $form->{item_list}[$i]{$_} =~ s/\"/&quot;/g } qw(partnumber description unit);
         map { $form->{"${_}_$i"} = $form->{item_list}[0]{$_} } keys %{ $form->{item_list}[0] };
 
-        $form->{payment_id}    = $form->{"part_payment_id_$i"} if $form->{"part_payment_id_$i"} ne "";
         $form->{"discount_$i"} = 0                             if $form->{"not_discountable_$i"};
 
         $form->{"marge_price_factor_$i"} = $form->{item_list}->[0]->{price_factor};

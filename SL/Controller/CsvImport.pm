@@ -290,7 +290,7 @@ sub action_add_mapping_from_upload {
   my $header = $csv->check_header;
 
   for my $field (@$header) {
-    next if $self->mappings_for_profile->{$field};
+    next if exists $self->mappings_for_profile->{$field};
     $self->js->append(
       '#csv_import_mappings',
       $self->render('csv_import/_mapping_item', { layout => 0, output => 0 }, item => { from => $field }),
@@ -420,12 +420,21 @@ sub test_and_import_deferred {
   # save tempory profile
   $self->profile($self->profile->clone_and_reset_deep)->save;
 
-  $self->{background_job} = SL::BackgroundJob::CsvImport->create_job(
+  my %job_params = (
     profile_id  => $self->profile->id,
     type        => $self->profile->type,
     test        => $params{test},
     employee_id => SL::DB::Manager::Employee->current->id,
-  )->save;
+  );
+  $self->{background_job} = SL::BackgroundJob::CsvImport->create_job(%job_params)->save;
+
+  $self->{background_job_params} = SL::YAML::Dump({
+    %job_params,
+    profile_id    => $::form->{background_job_profile_id} || 'INSERT_PROFILE_ID_HERE',
+    test          => 0,
+    http_json_url => 'https://my-cool-crm.nodomain:443/api/v1/customers.json',
+    http_headers  => { Accept => 'application/json', Authorization => 'Basic user:pass' },
+  });
 
   if ($self->task_server->is_running) {
     $self->task_server->wake_up;

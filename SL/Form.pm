@@ -1124,15 +1124,24 @@ sub get_formname_translation {
   local $::locale = Locale->new($self->{recipient_locale});
 
   my %formname_translations = (
+    ar_transaction              => $main::locale->text('AR Transaction'),
+    ar_transaction_storno       => $main::locale->text('Storno AR Transaction'),
+    ap_transaction              => $main::locale->text('AP Transaction'),
+    gl_transaction              => $main::locale->text('GL Transaction'),
     bin_list                    => $main::locale->text('Bin List'),
     credit_note                 => $main::locale->text('Credit Note'),
+    credit_note_storno          => $main::locale->text('Storno Credit Note'),
     invoice                     => $main::locale->text('Invoice'),
     invoice_copy                => $main::locale->text('Invoice Copy'),
     invoice_for_advance_payment => $main::locale->text('Invoice for Advance Payment'),
+    invoice_for_advance_payment_storno => $main::locale->text('Storno Invoice for Advance Payment'),
+    invoice_storno              => $main::locale->text('Storno Invoice'),
     final_invoice               => $main::locale->text('Final Invoice'),
     pick_list                   => $main::locale->text('Pick List'),
     proforma                    => $main::locale->text('Proforma Invoice'),
     payment_in_advance          => $main::locale->text('Payment in Advance'),
+    purchase_credit_note        => $main::locale->text('Purchase Credit Note'),
+    purchase_invoice            => $main::locale->text('Purchase Invoice'),
     purchase_order              => $main::locale->text('Purchase Order'),
     purchase_order_confirmation => $main::locale->text('Purchase Order Confirmation'),
     request_quotation           => $main::locale->text('RFQ'),
@@ -1784,12 +1793,12 @@ sub add_shipto {
                      shiptostreet = ?,
                      shiptozipcode = ?,
                      shiptocity = ?,
-                     shiptocountry_id = ?,
                      shiptogln = ?,
                      shiptocontact = ?,
                      shiptophone = ?,
                      shiptofax = ?,
                      shiptoemail = ?,
+                     shiptocountry_id = ?,
                      shiptocp_gender = ?
                    WHERE shipto_id = ?|;
     do_query($self, $dbh, $query, @values, $self->{shipto_id});
@@ -1801,12 +1810,12 @@ sub add_shipto {
                      shiptostreet = ? AND
                      shiptozipcode = ? AND
                      shiptocity = ? AND
-                     shiptocountry_id IS NOT DISTINCT FROM ? AND
                      shiptogln = ? AND
                      shiptocontact = ? AND
                      shiptophone = ? AND
                      shiptofax = ? AND
                      shiptoemail = ? AND
+                     shiptocountry_id IS NOT DISTINCT FROM ? AND
                      shiptocp_gender = ? AND
                      module = ? AND
                      trans_id = ?|;
@@ -1814,8 +1823,8 @@ sub add_shipto {
     if(!$insert_check){
       my $insert_query =
         qq|INSERT INTO shipto (trans_id, shiptoname, shiptodepartment_1, shiptodepartment_2,
-                               shiptostreet, shiptozipcode, shiptocity, shiptocountry_id, shiptogln,
-                               shiptocontact, shiptophone, shiptofax, shiptoemail, shiptocp_gender, module)
+                               shiptostreet, shiptozipcode, shiptocity, shiptogln, shiptocontact,
+                               shiptophone, shiptofax, shiptoemail, shiptocountry_id, shiptocp_gender, module)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)|;
       do_query($self, $dbh, $insert_query, $id, @values, $module);
 
@@ -2730,6 +2739,7 @@ sub get_variable_content_types {
     longdescription  => 'html',
     partnotes        => 'html',
     notes            => 'html',
+    notes_bottom     => 'html',
     orignotes        => 'html',
     notes1           => 'html',
     notes2           => 'html',

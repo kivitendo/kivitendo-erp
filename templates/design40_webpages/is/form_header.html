@@ -75,7 +75,8 @@
              );
       END;
       INCLUDE 'common/toggle_panel.html'
-        block_name='panel_1'
+        block_name     = 'panel_1'
+        toggle_class   = 'toggle_panel_1'
         button_closed  = LxERP.t8('Show Attachment')
         button_open    = LxERP.t8('Hide Attachment')
         ;
@@ -246,7 +247,7 @@
     </tr>
     <tr>
       <th>[% 'Transaction description' | $T8 %]</th>
-      <td>[% L.input_tag("transaction_description", transaction_description, class="wi-wide", "data-validate"=INSTANCE_CONF.get_require_transaction_description_ps ? 'required' : '') %]</td>
+      <td>[% L.input_tag("transaction_description", transaction_description, class="wi-wide", "data-validate"=INSTANCE_CONF.get_allowed_documents_with_no_transaction_description.grep('^invoice$').size ? '' : 'required') %]</td>
     </tr>
     </tbody>
   </table>
@@ -287,10 +288,35 @@
     </tr>
     <tr>
       <td class="wi-wide">
-        [% L.textarea_tag("notes", notes, class="wi-wide texteditor") %]
+        [% BLOCK panel_2 %]
+          [% L.textarea_tag('notes', notes, rows=7, class="texteditor wi-wide") %]
+
+        [% END %]
+        [% INCLUDE 'common/toggle_panel.html'
+          block_name     = 'panel_2'
+          toggle_class   = 'toggle_panel_2'
+          display_status = notes ? 'open' : 'closed'
+          button_closed  = LxERP.t8("Show top notes")
+          button_open    = LxERP.t8("Hide top notes")
+        %]
       </td>
     </tr>
-     <tr>
+    <tr>
+      <td class="wi-wide">
+        [% BLOCK panel_3 %]
+          [% L.textarea_tag('notes_bottom', notes_bottom, rows=7, class="texteditor wi-wide") %]
+
+        [% END %]
+        [% INCLUDE 'common/toggle_panel.html'
+          block_name     = 'panel_3'
+          toggle_class   = 'toggle_panel_3'
+          display_status = notes_bottom ? 'open' : 'closed'
+          button_closed  = LxERP.t8("Show bottom notes")
+          button_open    = LxERP.t8("Hide bottom notes")
+        %]
+      </td>
+    </tr>
+    <tr>
       <th>
         <span class="label above">[% 'Internal Notes' | $T8 %]</span>
         [% L.textarea_tag("intnotes", intnotes, class="wi-wide") %]
@@ -329,9 +355,9 @@
         <td>[% L.date_tag('invdate', invdate, onchange='kivi.SalesPurchase.set_duedate_on_reference_date_change("invdate")', class='wi-date') %]</td>
         <td>
           [%- IF INSTANCE_CONF.get_sales_purchase_record_numbers_changeable %]
-            [% L.input_tag("invnumber", invnumber, size="11", class="wi-small") %]
+            [% L.input_tag("invnumber", invnumber, size="11", class="number-for-title wi-small") %]
           [%- ELSIF id %]
-            [% L.hidden_tag("invnumber", invnumber) %]
+            [% L.hidden_tag("invnumber", invnumber, class="number-for-title") %]
             [% HTML.escape(invnumber) %]
           [%- ELSE %]
             [% LxERP.t8("will be set upon posting") %]
@@ -351,9 +377,9 @@
         <td>[% L.date_tag('invdate', invdate, onchange='kivi.SalesPurchase.set_duedate_on_reference_date_change("invdate")', class='wi-date') %]</td>
         <td>
           [%- IF INSTANCE_CONF.get_sales_purchase_record_numbers_changeable %]
-            [% L.input_tag("invnumber", invnumber, size="11", class="wi-small") %]
+            [% L.input_tag("invnumber", invnumber, size="11", class="number-for-title wi-small") %]
           [%- ELSIF id %]
-            [% L.hidden_tag("invnumber", invnumber) %]
+            [% L.hidden_tag("invnumber", invnumber, class="number-for-title") %]
             [% HTML.escape(invnumber) %]
           [%- ELSE %]
             [% LxERP.t8("will be set upon posting") %]

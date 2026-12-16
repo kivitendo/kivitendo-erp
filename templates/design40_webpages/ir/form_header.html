@@ -70,7 +70,8 @@
              );
       END;
       INCLUDE 'common/toggle_panel.html'
-        block_name='panel_1'
+        block_name     = 'panel_1'
+        toggle_class   = 'toggle_panel_1'
         button_closed  = LxERP.t8('Show Attachment')
         button_open    = LxERP.t8('Hide Attachment')
         ;
@@ -180,7 +181,7 @@
     [% END %]
     <tr>
       <th>[% 'Transaction description' | $T8 %]</th>
-      <td class="wi-wide">[% L.input_tag("transaction_description", transaction_description, "data-validate"=INSTANCE_CONF.get_require_transaction_description_ps ? 'required' : '') %]</td>
+      <td class="wi-wide">[% L.input_tag("transaction_description", transaction_description, "data-validate"=INSTANCE_CONF.get_allowed_documents_with_no_transaction_description.grep('^purchase_invoice$').size ? '' : 'required') %]</td>
     </tr>
   </tbody>
   </table>
@@ -209,7 +210,34 @@
         <th class="caption">[% 'Notes' | $T8 %]</th>
       </tr>
       <tr>
-        <td class="wi-wider">[% L.textarea_tag("notes", notes, style="height:150px", class="texteditor wi-wider") %]</td>
+        <td class="wi-wider">
+          [% BLOCK panel_2 %]
+            [% L.textarea_tag('notes', notes, rows=7, class="texteditor wi-wide") %]
+
+          [% END %]
+          [% INCLUDE 'common/toggle_panel.html'
+            block_name     = 'panel_2'
+            toggle_class   = 'toggle_panel_2'
+            display_status = notes ? 'open' : 'closed'
+            button_closed  = LxERP.t8("Show top notes")
+            button_open    = LxERP.t8("Hide top notes")
+          %]
+        </td>
+      </tr>
+      <tr>
+        <td class="wi-wider">
+          [% BLOCK panel_3 %]
+            [% L.textarea_tag('notes_bottom', notes_bottom, rows=7, class="texteditor wi-wide") %]
+
+          [% END %]
+          [% INCLUDE 'common/toggle_panel.html'
+            block_name     = 'panel_3'
+            toggle_class   = 'toggle_panel_3'
+            display_status = notes_bottom ? 'open' : 'closed'
+            button_closed  = LxERP.t8("Show bottom notes")
+            button_open    = LxERP.t8("Hide bottom notes")
+          %]
+        </td>
       </tr>
       <tr>
         <td>
@@ -244,12 +272,12 @@
       [% IF is_type_credit_note %]
       <tr>
         <th>[% 'Credit Note Number' | $T8 %]</th>
-        <td><input type="text" class="wi-mediumsmall" name="invnumber" value="[% HTML.escape(invnumber) %]"></td>
+        <td><input type="text" class="number-for-title wi-mediumsmall" name="invnumber" value="[% HTML.escape(invnumber) %]"></td>
       </tr>
       [% ELSE %]
       <tr>
         <th>[% 'Invoice Number' | $T8 %]</th>
-        <td>[% L.input_tag('invnumber', invnumber, class='wi-mediumsmall') %]</td>
+        <td>[% L.input_tag('invnumber', invnumber, class='number-for-title wi-mediumsmall') %]</td>
       </tr>
       [% END %]
       <tr>
@@ -310,14 +338,15 @@
 
 <script type="text/javascript" src="js/show_form_details.js"></script>
 <script type="text/javascript" src="js/show_history.js"></script>
-<script type="text/javascript"><!--
+<script type="text/javascript">
   $('document').ready(function(){
-  [% IF creditwarning != '' %]
-    alert('[% 'Credit Limit exceeded!!!' | $T8 %]');
-  [% END %]
+    [% IF creditwarning != '' %]
+      alert('[% 'Credit Limit exceeded!!!' | $T8 %]');
+    [% END %]
     kivi.File.doc_tab_init('ir_tabs', 'ui-tabs-docs', $('#id').val(), 'purchase_invoice');
-     });
-//--></script>
+    kivi.SalesPurchase.setup_number_in_title(".number-for-title");
+  });
+</script>
 
 <input type="hidden" name="webdav" value="[% webdav | html %]">
 

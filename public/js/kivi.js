@@ -640,6 +640,14 @@ namespace("kivi", function(ns) {
     return undefined;
   };
 
+  ns.safe_internal_redirect = function(target) {
+    if (target.match(/^[a-z]+\.pl(?:[?#]|$)/)) {
+      window.location.href = target;
+    } else {
+      console.error('bad protocol:', target);
+    }
+  };
+
   ns.save_file = function(base64_data, content_type, size, attachment_name) {
     // atob returns a unicode string with one codepoint per octet. revert this
     const b64toBlob = (b64Data, contentType='', sliceSize=512) => {
@@ -780,6 +788,32 @@ namespace("kivi", function(ns) {
 
     return target;
   };
+
+  ns.set_cvar_val = function(selector, type, value, value_as_text) {
+    let $ctrl = $(selector);
+
+    if (type == 'bool') {
+      $ctrl.prop('checked', value ? 'checked' : '');
+
+    } else if ((type == 'customer') || (type == 'vendor')) {
+      $ctrl.data('customer_vendor_picker').set_item({ id: value, name: value_as_text });
+
+    } else if (type == 'part') {
+      $ctrl.data('part_picker').set_item({ id: value, name: value_as_text });
+
+    } else if (type == 'multiselect') {
+      const vals = value === null ? [] : value.split("##");
+      $ctrl.val(vals).change();
+
+    } else {
+      $ctrl.val(value_as_text).change();
+    }
+  };
+
+  ns.html_escape = function(text) {
+    return $('<span>').text(text).html();
+  };
+
 });
 
 kivi = namespace('kivi');

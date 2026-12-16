@@ -35,12 +35,12 @@ my %type_data = (
       delete => sub { $::instance_conf->get_sales_delivery_order_show_delete },
     },
     properties => {
-      customervendor => "customer",
-      is_customer    => 1,
-      nr_key         => "donumber",
-      transfer       => 'out',
-      transnumber    => 'sdonumber',
-      worflow_needed => 0,
+      customervendor  => "customer",
+      is_customer     => 1,
+      nr_key          => "donumber",
+      transfer        => 'out',
+      transnumber     => 'sdonumber',
+      workflow_needed => 0,
     },
     defaults => {
       reqdate => sub {
@@ -74,12 +74,12 @@ my %type_data = (
       delete => sub { $::instance_conf->get_sales_delivery_order_show_delete },
     },
     properties => {
-      customervendor => "vendor",
-      is_customer    => 0,
-      nr_key         => "donumber",
-      transfer       => 'in',
-      transnumber    => 'pdonumber',
-      worflow_needed => 0,
+      customervendor  => "vendor",
+      is_customer     => 0,
+      nr_key          => "donumber",
+      transfer        => 'in',
+      transnumber     => 'pdonumber',
+      workflow_needed => 0,
     },
     defaults => {
       reqdate => sub {
@@ -113,12 +113,12 @@ my %type_data = (
       delete => sub { $::instance_conf->get_sales_delivery_order_show_delete },
     },
     properties => {
-      customervendor => "vendor",
-      is_customer    => 0,
-      nr_key         => "donumber",
-      transfer       => 'out',
-      transnumber    => 'sudonumber',
-      worflow_needed => 1,
+      customervendor  => "vendor",
+      is_customer     => 0,
+      nr_key          => "donumber",
+      transfer        => 'out',
+      transnumber     => 'sudonumber',
+      workflow_needed => 1,
     },
     defaults => {
       reqdate => sub {
@@ -152,12 +152,12 @@ my %type_data = (
       delete => sub { $::instance_conf->get_sales_delivery_order_show_delete },
     },
     properties => {
-      customervendor => "customer",
-      is_customer    => 1,
-      nr_key         => "donumber",
-      transfer       => 'in',
-      transnumber    => 'rdonumber',
-      worflow_needed => 1,
+      customervendor  => "customer",
+      is_customer     => 1,
+      nr_key          => "donumber",
+      transfer        => 'in',
+      transnumber     => 'rdonumber',
+      workflow_needed => 1,
     },
     defaults => {
       reqdate => sub {

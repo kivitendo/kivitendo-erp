@@ -133,10 +133,6 @@ sub _buyer_contact_information {
 
   $params{xml}->dataElement("ram:PersonName", _u8(join(" ", $contact->cp_givenname, $contact->cp_name)));
 
-  if ($contact->cp_abteilung) {
-    $params{xml}->dataElement("ram:DepartmentName", _u8($contact->cp_abteilung));
-  }
-
   my $phone_number = first {$_} (
     $contact->cp_phone1,
     $contact->cp_phone2,
@@ -717,8 +713,12 @@ sub _exchanged_document {
 
   if (   _is_profile($self, PROFILE_FACTURX_EXTENDED())
       && $self->language
-      && (($self->language->template_code // '') =~ m{^(de|en)}i)) {
-    $params{xml}->dataElement("ram:LanguageID", uc($1));
+      && $self->language->iso_639_1_language_code) {
+    # According to the Schematron rules for  Factur-X; 1.09; EN16931-CONFORMANT-EXTENDED profile, ram:LanguageID must be a lower-case 3-letter (ISO 639-2) code.
+    my %iso_639_2      = (de => 'deu', en => 'eng');
+    my $iso_639_2_code = $iso_639_2{$self->language->iso_639_1_language_code} or die 'unknown ISO 639-2 language code';
+
+    $params{xml}->dataElement("ram:LanguageID", $iso_639_2_code);
   }
 
   require SL::DB::GenericTranslation;
@@ -738,10 +738,12 @@ sub _exchanged_document {
   $std_note  //= first { !defined $_->language_id }              @{ $std_notes };
 
   my $notes         = $self->notes_as_stripped_html;
+  my $notes_bottom  = $self->notes_bottom_as_stripped_html;
   my $register_note = _generate_register_note();
 
   _included_note($self, %params, note => $self->transaction_description)        if $self->transaction_description;
   _included_note($self, %params, note => $notes)                                if $notes;
+  _included_note($self, %params, note => $notes_bottom)                         if $notes_bottom;
   _included_note($self, %params, note => $std_note->translation)                if $std_note;
   _included_note($self, %params, note => $register_note, subject_code => 'REG') if $register_note;
 
@@ -901,7 +903,7 @@ sub _applicable_header_trade_agreement {
   # v3.0.2. validate_zugferd_data already checks for it.  Optional in
   # Factur-X.
   my $buyer_reference = first { ($_ // '') ne '' } ($self->customer->c_vendor_routing_id, $self->cusordnumber, $self->customer->ustid);
-  if ($buyer_reference) {
+  if ($buyer_reference ne '') {
     $params{xml}->dataElement("ram:BuyerReference", _u8($buyer_reference));
   }
 

@@ -4,6 +4,6 @@
 
     <p>
       [% LxERP.t8("SEPA XML version") %]:
-      [% L.select_tag('sepa_xml_version', sepa_versions.versions, title_key='description', selected=sepa_versions.default) %]
+      [% L.select_tag('sepa_xml_version', sepa_versions.versions, title_key='description', default=sepa_versions.default) %]
     </p>
   [% END %]

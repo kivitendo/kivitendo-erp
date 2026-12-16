@@ -66,6 +66,8 @@ sub _before_save_set_base_qty {
 
 # methods
 
+sub stock_entries { goto &delivery_order_stock_entries }
+
 sub new_from {
   my ($class, $source, %params) = @_;
 
@@ -107,6 +109,8 @@ sub new_from {
     $item_args{custom_variables} = \@custom_variables;
     # }}} for vim folds
   } elsif (ref($source) eq 'SL::DB::OrderItem') {
+    my @stock_entries    = map { SL::DB::DeliveryOrderItemsStock->new_from($_) } @{ $source->stock_entries };
+
     map { $item_args{$_} = $source->$_ } # {{{ for vim folds
     qw(
       active_discount_source
@@ -131,6 +135,7 @@ sub new_from {
       unit
     );
     $item_args{custom_variables} = \@custom_variables;
+    $item_args{stock_entries}    = \@stock_entries;
     $item_args{ordnumber}        = ref($source->record) eq 'SL::DB::Order' ? $source->record->ordnumber : $source->ordnumber;
     # }}} for vim folds
   } elsif (ref($source) eq 'SL::DB::DeliveryOrderItem') {
@@ -198,7 +203,7 @@ sub new_from {
 sub _clone_cvar_for_delivery_order_item {
   my ($cvar) = @_;
 
-  my $cloned = $_->clone_and_reset;
+  my $cloned = $cvar->clone_and_reset;
   $cloned->sub_module('delivery_order_items');
 
   return $cloned;

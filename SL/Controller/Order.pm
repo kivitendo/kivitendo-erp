@@ -5,6 +5,7 @@ use utf8;
 use parent qw(SL::Controller::Base);
 
 use SL::Helper::Flash qw(flash flash_later);
+use SL::Helper::Number qw(_format_number);
 use SL::HTML::Util;
 use SL::Presenter::Tag qw(select_tag hidden_tag div_tag);
 use SL::Locale::String qw(t8);
@@ -320,6 +321,22 @@ sub action_save_as_new {
 
   # save
   $self->action_save();
+}
+
+# close a already saved order (subversion potentially already sent via email and thus locked)
+sub action_close_order {
+  my ($self) = @_;
+
+  $self->order->update_attributes(
+    closed => 1
+  );
+
+  $self->js
+    ->flash("info", t8("The record has been closed."))
+    ->run('kivi.ActionBar.setDisabled', '#close_order',
+          t8('This record has already been closed.'))
+    ->val('#order_closed', 1)
+    ->render
 }
 
 # print the order
@@ -944,6 +961,7 @@ sub action_order_workflow {
 
   if ($from_side eq 'sales' && $to_side eq 'purchase') {
     $self->order->notes('');
+    $self->order->notes_bottom('');
     if ($::form->{use_shipto}) {
       $self->order->custom_shipto($custom_shipto) if $custom_shipto;
     } else {
@@ -1336,7 +1354,7 @@ sub action_load_second_rows {
     my $idx  = first_index { $_ eq $item_id } @{ $::form->{orderitem_ids} };
     my $item = $self->order->items_sorted->[$idx];
 
-    $self->js_load_second_row($item, $item_id, 0);
+    $self->js_load_second_row($item, $item_id);
   }
 
   $self->js->run('kivi.Order.init_row_handlers') if $self->order->is_sales; # for lastcosts change-callback
@@ -1513,17 +1531,7 @@ sub action_show_conversion_to_purchase_delivery_order_item_selection {
 }
 
 sub js_load_second_row {
-  my ($self, $item, $item_id, $do_parse) = @_;
-
-  if ($do_parse) {
-    # Parse values from form (they are formated while rendering (template)).
-    # Workaround to pre-parse number-cvars (parse_custom_variable_values does not parse number values).
-    # This parsing is not necessary at all, if we assure that the second row/cvars are only loaded once.
-    foreach my $var (@{ $item->cvars_by_config }) {
-      $var->unparsed_value($::form->parse_amount(\%::myconfig, $var->{__unparsed_value})) if ($var->config->type eq 'number' && exists($var->{__unparsed_value}));
-    }
-    $item->parse_custom_variable_values;
-  }
+  my ($self, $item, $item_id) = @_;
 
   my $row_as_html = $self->p->render('order/tabs/_second_row', ITEM => $item, TYPE => $self->type);
 
@@ -1951,6 +1959,25 @@ sub make_item {
   # saved. Adding empty custom_variables to new orderitem here solves this problem.
   $item ||= SL::DB::OrderItem->new(custom_variables => []);
 
+  # handle stock info
+  if (my $stock_info = delete $attr->{stock_info}) {
+    my %existing = map { $_->id => $_ } $item->order_stock_entries;
+    my @save;
+
+    for my $line (@{ DO->unpack_stock_information(packed => $stock_info) }) {
+      # lookup existing or make new
+      my $obj = delete $existing{$line->{order_items_stock_id}}
+             // SL::DB::OrderItemsStock->new;
+
+      # assign attributes
+      $obj->$_($line->{$_}) for qw(bin_id warehouse_id chargenumber qty unit);
+      $obj->bestbefore_as_date($line->{bestbefore}) if $::instance_conf->get_show_bestbefore;
+      push @save, $obj if $obj->qty;
+    }
+
+    $item->order_stock_entries(\@save);
+  }
+
   $item->assign_attributes(%$attr);
 
   if ($is_new) {
@@ -2046,7 +2073,10 @@ sub setup_custom_shipto_from_form {
     my $shipto_attrs  = {map {                                  $_   => delete $form->{$_}} grep { m{^shipto}      } keys %$form};
 
     $custom_shipto->assign_attributes(%$shipto_attrs);
-    $custom_shipto->cvar_by_name($_)->value($shipto_cvars->{$_}) for keys %$shipto_cvars;
+
+    # The cvar values come from form. So they are unparsed and must be parsed before saving.
+    $custom_shipto->cvar_by_name($_)->unparsed_value($shipto_cvars->{$_}) for keys %$shipto_cvars;
+    $custom_shipto->parse_custom_variable_values;
   }
 }
 
@@ -2077,10 +2107,7 @@ sub get_unalterable_data {
 
   foreach my $item (@{ $self->order->items }) {
     # autovivify all cvars that are not in the form (cvars_by_config can do it).
-    # workaround to pre-parse number-cvars (parse_custom_variable_values does not parse number values).
-    foreach my $var (@{ $item->cvars_by_config }) {
-      $var->unparsed_value($::form->parse_amount(\%::myconfig, $var->{__unparsed_value})) if ($var->config->type eq 'number' && exists($var->{__unparsed_value}));
-    }
+    $item->cvars_by_config;
     $item->parse_custom_variable_values;
   }
 }
@@ -2261,6 +2288,7 @@ sub reinit_after_new_order {
     ) if @order_locked_positions;
   }
 
+  $self->order->prepare_stock_info($_) for $self->order->items;
   $self->get_unalterable_data();
   $self->recalc();
 }
@@ -2331,6 +2359,8 @@ sub pre_render {
       && $::instance_conf->get_transport_cost_reminder_article_number_id ) {
     $self->{template_args}->{transport_cost_reminder_article} = SL::DB::Part->new(id => $::instance_conf->get_transport_cost_reminder_article_number_id)->load;
   }
+
+  $self->{template_args}{in_out}                                   = $self->type_data->features("stock") && $self->type_data->properties("transfer");
   $self->{template_args}->{longdescription_dialog_size_percentage} = SL::Helper::UserPreferences::DisplayPreferences->new()->get_longdescription_dialog_size_percentage();
   $self->{template_args}->{order_item_input_position} = SL::Helper::UserPreferences::ItemInputPosition->new()->get_order_item_input_position
                                                       // $::instance_conf->get_order_item_input_position;
@@ -2339,7 +2369,7 @@ sub pre_render {
 
   $self->{template_args}->{num_phone_notes} = scalar @{ $self->order->phone_notes || [] };
 
-  $::request->{layout}->use_javascript("${_}.js") for qw(kivi.Validator kivi.SalesPurchase kivi.Order kivi.File
+  $::request->{layout}->use_javascript("${_}.js") for qw(kivi.Validator kivi.SalesPurchase kivi.Order kivi.StockDialog kivi.File
                                                          edit_periodic_invoices_config calculate_qty follow_up show_history);
   $self->setup_edit_action_bar;
 }
@@ -2415,6 +2445,15 @@ sub setup_edit_action_bar {
           disabled => !$may_edit_create  ? t8('You do not have the permissions to access this function.')
                     : !$is_final_version ? t8('This sub-version is not yet finalized')
                     :                      undef,
+        ],
+        action => [
+          t8('Mark as closed'),
+          id       => 'close_order',
+          call     => [ 'kivi.Order.close_order' ],
+          disabled => !$may_edit_create    ? t8('You do not have the permissions to access this function.')
+                    : !$self->order->id    ? t8('This object has not been saved yet.')
+                    : $self->order->closed ? t8('This record has already been closed.')
+                    :                        undef,
         ],
         action => [
           t8('Save as new'),
@@ -2813,6 +2852,20 @@ sub save_history {
     snumbers    => $snumbers,
     addition    => $addition,
   )->save;
+}
+
+sub calculate_stock_in_out {
+  my ($self, $item, $stock_info) = @_;
+
+  return "" if !$item->part || !$item->part->unit || !$item->unit;
+
+  my $sum      = sum0 map {
+    $_->unit_obj->convert_to($_->qty, $item->unit_obj)
+  } $item->order_stock_entries;
+
+  my $content  = _format_number($sum, 2);
+
+  return $content;
 }
 
 sub init_type_data {

@@ -55,10 +55,11 @@ my %type_data = (
       delete => sub { $::instance_conf->get_sales_order_show_delete },
     },
     properties => {
-      customervendor => "customer",
-      is_customer    => 1,
-      nr_key         => "ordnumber",
-      worflow_needed => 0,
+      customervendor  => "customer",
+      is_customer     => 1,
+      nr_key          => "ordnumber",
+      workflow_needed => 0,
+      transfer        => 'out',
     },
     defaults => {
       reqdate => sub {
@@ -78,7 +79,7 @@ my %type_data = (
     },
     features => {
       price_tax   => 1,
-      stock       => 0,
+      stock       => 1,
       subversions => sub { $::instance_conf->get_lock_oe_subversions },
     },
   },
@@ -114,10 +115,11 @@ my %type_data = (
       delete => sub { $::instance_conf->get_purchase_order_show_delete },
     },
     properties => {
-      customervendor => "vendor",
-      is_customer    => 0,
-      nr_key         => "ordnumber",
-      worflow_needed => 0,
+      customervendor  => "vendor",
+      is_customer     => 0,
+      nr_key          => "ordnumber",
+      workflow_needed => 0,
+      transfer        => 'in',
     },
     defaults => {
       reqdate => sub { return; },
@@ -130,7 +132,7 @@ my %type_data = (
     },
     features => {
       price_tax   => 1,
-      stock       => 0,
+      stock       => 1,
       subversions => sub { $::instance_conf->get_lock_oe_subversions },
     },
   },
@@ -166,10 +168,10 @@ my %type_data = (
       delete => 1,
     },
     properties => {
-      customervendor => "customer",
-      is_customer    => 1,
-      nr_key         => "quonumber",
-      worflow_needed => 0,
+      customervendor  => "customer",
+      is_customer     => 1,
+      nr_key          => "quonumber",
+      workflow_needed => 0,
     },
     defaults => {
       reqdate => sub {
@@ -225,10 +227,10 @@ my %type_data = (
       delete => 1,
     },
     properties => {
-      customervendor => "vendor",
-      is_customer    => 0,
-      nr_key         => "quonumber",
-      worflow_needed => 0,
+      customervendor  => "vendor",
+      is_customer     => 0,
+      nr_key          => "quonumber",
+      workflow_needed => 0,
     },
     defaults => {
       reqdate => sub { return; },
@@ -277,10 +279,10 @@ my %type_data = (
       delete => 1,
     },
     properties => {
-      customervendor => "vendor",
-      is_customer    => 0,
-      nr_key         => "quonumber",
-      worflow_needed => 0,
+      customervendor  => "vendor",
+      is_customer     => 0,
+      nr_key          => "quonumber",
+      workflow_needed => 0,
     },
     defaults => {
       reqdate => sub { return; },
@@ -329,10 +331,11 @@ my %type_data = (
       delete => sub { $::instance_conf->get_sales_order_show_delete },
     },
     properties => {
-      customervendor => "customer",
-      is_customer    => 1,
-      nr_key         => "ordnumber",
-      worflow_needed => 0,
+      customervendor  => "customer",
+      is_customer     => 1,
+      nr_key          => "ordnumber",
+      workflow_needed => 0,
+      transfer        => 'out',
     },
     defaults => {
       reqdate => sub {
@@ -352,7 +355,7 @@ my %type_data = (
     },
     features => {
       price_tax   => 1,
-      stock       => 0,
+      stock       => 1,
       subversions => sub { $::instance_conf->get_lock_oe_subversions },
     },
   },
@@ -388,10 +391,11 @@ my %type_data = (
       delete => sub { $::instance_conf->get_purchase_order_show_delete },
     },
     properties => {
-      customervendor => "vendor",
-      is_customer    => 0,
-      nr_key         => "ordnumber",
-      worflow_needed => 0,
+      customervendor  => "vendor",
+      is_customer     => 0,
+      nr_key          => "ordnumber",
+      workflow_needed => 0,
+      transfer        => 'in',
     },
     defaults => {
       reqdate => sub { return; },
@@ -404,7 +408,7 @@ my %type_data = (
     },
     features => {
       price_tax   => 1,
-      stock       => 0,
+      stock       => 1,
       subversions => sub { $::instance_conf->get_lock_oe_subversions },
     },
   },

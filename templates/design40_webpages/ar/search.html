@@ -125,23 +125,23 @@
         [% END %]
         <tr>
           <th>[% 'Invoice Date' | $T8 %]</th>
-          <td> [% L.date_tag('transdatefrom') %] [% 'Bis' | $T8 %] [% L.date_tag('transdateto') %] </td>
+          <td> [% L.date_tag('transdatefrom', '', class='wi-date') %] [% 'Bis' | $T8 %] [% L.date_tag('transdateto', '', class='wi-date') %] </td>
         </tr>
         <tr>
           <th>[% 'Due Date' | $T8 %]</th>
-          <td> [% L.date_tag('duedatefrom') %] [% 'Bis' | $T8 %] [% L.date_tag('duedateto') %] </td>
+          <td> [% L.date_tag('duedatefrom', '', class='wi-date') %] [% 'Bis' | $T8 %] [% L.date_tag('duedateto', '', class='wi-date') %] </td>
         </tr>
         <tr>
         <th>[% 'Date Paid' | $T8 %]</th>
          <td>
-          [% L.date_tag('datepaidfrom') %]
+          [% L.date_tag('datepaidfrom', '', class='wi-date') %]
           [% 'Bis' | $T8 %]
-          [% L.date_tag('datepaidto') %]
+          [% L.date_tag('datepaidto', '', class='wi-date') %]
          </td>
         </tr>
         <tr>
           <th>[% 'Insert Date' | $T8 %]</th>
-          <td>[% L.date_tag('insertdatefrom') %] [% 'Bis' | $T8 %] [% L.date_tag('insertdateto') %]</td>
+          <td>[% L.date_tag('insertdatefrom', '', class='wi-date') %] [% 'Bis' | $T8 %] [% L.date_tag('insertdateto', '', class='wi-date') %]</td>
         </tr>
         <tr>
          <th>[% 'Steuersatz' | $T8 %]</th>
@@ -321,7 +321,7 @@
       <input name="l_shipvia" id="l_shipvia" type="checkbox"><label for="l_shipvia">[% 'Ship via' | $T8 %]</label>
     </div>
     <div>
-      <input name="l_transaction_description" id="l_transaction_description" type="checkbox" [% IF INSTANCE_CONF.get_require_transaction_description_ps %] checked[% END %]><label for="l_transaction_description">[% 'Transaction description' | $T8 %]</label>
+      <input name="l_transaction_description" id="l_transaction_description" type="checkbox"><label for="l_transaction_description">[% 'Transaction description' | $T8 %]</label>
     </div>
     <div>
       <input name="l_payment_terms" id="l_payment_terms" type="checkbox"><label for="l_payment_terms">[% 'Payment Terms' | $T8 %]</label>

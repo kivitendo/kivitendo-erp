@@ -89,6 +89,10 @@
 
   \angebotsformel
 
+  <%if notes%>%
+    <%notes%>%
+    \medskip
+  <%end notes%>%
 
   \begin{PricingTabular*}[price/colspec = K, pricetotal/colspec = K]
     % eigentliche Tabelle
@@ -105,7 +109,11 @@
       &%
       <%qty%> <%unit%> &%
       <%sellprice%>\,\currency&%
-      <%if optional%>\optional<%else%><%linetotal%>\,\currency<%if p_discount%>\par{\sffamily\scriptsize{(-<%p_discount%>\,\%)}}<%end p_discount%><%end optional%>
+      <%if optional == "regular"%><%linetotal%>\,\currency<%if p_discount%>\par{\sffamily\scriptsize{(-<%p_discount%>\,\%)}}<%end p_discount%><%end regular%>
+      <%if optional == "optional"%>\optional<%end optional%>
+      <%if optional == "included"%>\inklusive<%end included%>
+      <%if optional == "alternative"%>\alternativ<%end alternative%>
+      <%if optional == "at_cost"%>\nachaufwand<%end at_cost%>
       \tabularnewline
       <%if discount_sub%>%
         \rlap{\zwischensumme}& & & & &
@@ -124,10 +132,14 @@
     \end{PricingTotal}
   \end{PricingTabular*}
 
-  <%if notes%>%
-    <%notes%>%
+  <%if notes_bottom%>%
+    <%notes_bottom%>%
     \medskip
-  <%end notes%>%
+  <%end notes_bottom%>%
+
+  <%if payment_terms%>%
+    \zahlung ~<%payment_terms%>\\
+  <%end payment_terms%>%
 
   <%if lead_time%>
     \lieferzeit ~<%lead_time.description_long%>\\

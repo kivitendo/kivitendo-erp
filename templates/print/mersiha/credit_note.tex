@@ -94,7 +94,6 @@
     \vspace{0.5cm}
   <%end notes%>%
 
-
   \begin{PricingTabular*}[pricetotal/colspec = K]
     % eigentliche Tabelle%
     \FakeTable{%
@@ -109,7 +108,7 @@
       &%
       <%qty%> <%unit%> &%
       <%sellprice%>&%
-      <%if optional%>\optional<%else%><%linetotal%>\,\currency<%if p_discount%>\par{\sffamily\scriptsize{(-<%p_discount%>\,\%)}}<%end p_discount%><%end optional%>
+      <%linetotal%>\,\currency<%if p_discount%>\par{\sffamily\scriptsize{(-<%p_discount%>\,\%)}}<%end p_discount%>
       \tabularnewline
       <%end number%>%
     }%
@@ -123,6 +122,10 @@
     \end{PricingTotal}%
   \end{PricingTabular*}
 
+  <%if notes_bottom%>%
+    <%notes_bottom%>%
+    \vspace{0.5cm}
+  <%end notes_bottom%>%
 
   \closing{\gruesse}
 

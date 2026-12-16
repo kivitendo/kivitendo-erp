@@ -158,6 +158,9 @@ sub check_objects {
 
   $self->makemodel_columns({});
 
+  my %csv_partnumber_count = map { +( $_->{object}->partnumber => 0 ) } @{ $self->controller->data };
+  $self->{csv_partnumber_count} = \%csv_partnumber_count;
+
   my $i = 0;
   my $num_data = scalar @{ $self->controller->data };
   foreach my $entry (@{ $self->controller->data }) {
@@ -167,7 +170,6 @@ sub check_objects {
     $self->check_part_type($entry);
     $self->check_unit($entry);
     $self->check_price_factor($entry);
-    $self->check_payment($entry);
     $self->check_partsgroup($entry);
     $self->check_warehouse_and_bin($entry);
     $self->handle_pricegroups($entry);
@@ -184,7 +186,7 @@ sub check_objects {
 
   $self->add_columns(qw(part_type classification_id)) if $self->settings->{part_type} eq 'mixed';
   $self->add_columns(qw(buchungsgruppen_id unit));
-  $self->add_columns(map { "${_}_id" } grep { exists $self->controller->data->[0]->{raw_data}->{$_} } qw (price_factor payment partsgroup warehouse bin));
+  $self->add_columns(map { "${_}_id" } grep { exists $self->controller->data->[0]->{raw_data}->{$_} } qw (price_factor partsgroup warehouse bin));
   $self->add_columns(qw(shop)) if $self->settings->{shoparticle_if_missing};
   $self->add_cvar_raw_data_columns;
   map { $self->add_raw_data_columns("pricegroup_${_}") if exists $self->controller->data->[0]->{raw_data}->{"pricegroup_$_"} } (1..scalar(@{ $self->all_pricegroups }));
@@ -300,16 +302,11 @@ sub check_existing {
     }
   }
 
-  ## checking also doubles in csv !!
-  foreach my $csventry (@{ $self->controller->data }) {
-    if ( $entry != $csventry && $object->partnumber eq $csventry->{object}->partnumber ) {
-      if ( $csventry->{doublechecked} ) {
-        push(@{$entry->{errors}}, $::locale->text('Skipping due to same partnumber in csv file'));
-        return;
-      }
-    }
+  my $count_before = $self->{csv_partnumber_count}{$entry->{object}->partnumber}++;
+  if ($count_before > 0) {
+    push(@{$entry->{errors}}, $::locale->text('Skipping due to duplicate partnumber in CSV file'));
+    return;
   }
-  $entry->{doublechecked} = 1;
 
   if ($entry->{part}) {
     if ($self->settings->{article_number_policy} eq 'update_prices' || $self->settings->{article_number_policy} eq 'update_prices_sn') {
@@ -331,7 +328,6 @@ sub check_existing {
                                                                            drawing ve gv
                                                                            unit
                                                                            has_sernumber not_discountable obsolete
-                                                                           payment_id
                                                                            sellprice listprice lastcost);
 
       if (defined $raw->{"sellprice"} || defined $raw->{"listprice"} || defined $raw->{"lastcost"}) {
@@ -559,7 +555,7 @@ sub check_partsgroup {
 
     $object->partsgroup_id($pg->id);
   }
-  # register payment_id for method copying later
+  # register partsgroup_id for method copying later
   $self->clone_methods->{partsgroup_id} = 1;
 
   return 1;
@@ -721,10 +717,10 @@ sub setup_displayable_columns {
                                  { name => 'image',              description => $::locale->text('Image')                                                },
                                  { name => 'lastcost',           description => $::locale->text('Last Cost')                                            },
                                  { name => 'listprice',          description => $::locale->text('List Price')                                           },
-                                 { name => 'make_X',             description => $::locale->text('Make (vendor\'s database ID, number or name; with X being a number)') . ' [1]' },
+                                 ( map { ( { name => "make_$_",     description => $::locale->text('Make (vendor\'s database ID, number or name)') . ' [1]' },
+                                           { name => "model_$_",    description => $::locale->text('Model') . ' [1]'                        },
+                                           { name => "lastcost_$_", description => $::locale->text('Lastcost') . ' [1]'                     } ) } (1..3)),
                                  { name => 'microfiche',         description => $::locale->text('Microfiche')                                           },
-                                 { name => 'model_X',            description => $::locale->text('Model (with X being a number)') . ' [1]'               },
-                                 { name => 'lastcost_X',         description => $::locale->text('Lastcost (with X being a number)') . ' [1]'            },
                                  { name => 'not_discountable',   description => $::locale->text('Not Discountable')                                     },
                                  { name => 'notes',              description => $::locale->text('Long Description')                                     },
                                  { name => 'intnotes',           description => $::locale->text('Internal Notes')                                       },
@@ -734,8 +730,6 @@ sub setup_displayable_columns {
                                  { name => 'partsgroup_id',      description => $::locale->text('Partsgroup (database ID)')                             },
                                  { name => 'partsgroup',         description => $::locale->text('Partsgroup (name)')                                    },
                                  { name => 'part_classification',description => $::locale->text('Article classification')  . ' [3]'                     },
-                                 { name => 'payment_id',         description => $::locale->text('Payment terms (database ID)')                          },
-                                 { name => 'payment',            description => $::locale->text('Payment terms (name)')                                 },
                                  { name => 'price_factor_id',    description => $::locale->text('Price factor (database ID)')                           },
                                  { name => 'price_factor',       description => $::locale->text('Price factor (name)')                                  },
                                  { name => 'rop',                description => $::locale->text('ROP')                                                  },

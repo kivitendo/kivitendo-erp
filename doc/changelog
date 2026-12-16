@@ -22,6 +22,17 @@ Mittelgroße neue Features:
   Zudem lässt sich in der Mandantenkonfiguration einstellen, ob automatisch
   Dokumente von verknüpften Lieferscheinen angehängt werden sollen.
 
+- Lagerbewegungen können nun auch schon in Aufträgen vorgemerkt werden
+  (Lagerbewegungsdialog). Das löst hier noch keine Lagerbewgung aus.
+
+- Positionen können nun entweder nicht optional sein ("nein") oder
+  "optional", "inklusive", "alternativ" und "nach Aufwand".
+  Die Preisberechnung verhält sich wie vorher bei "optional" (Preis wird
+  nicht berechnet). Ein nicht berechneter Preis wird in der Belegmaske durch
+  kursive Schrift und Umklammerung gekennzeichnet.
+  Die Unterscheidung soll vor allem eine bessere Steuerung in den Druckvorlagen
+  ermöglichen.
+
 Kleinere neue Features und Detailverbesserungen:
 
 - Verschiedene E-Mail-relevante Felder in der Mandantenkonfiguration sind nun
@@ -31,6 +42,25 @@ Kleinere neue Features und Detailverbesserungen:
   Angebots-Belegtypen zur Verfügung und kann mit einstellbaren
   Übersetzungstexten gedruckt werden.
 
+- EANs können beim Anlegen eine Artikels automatisch vergeben werden.
+  Dazu muss in der Mandantenkonfiguration unter Nummernkreise eine gültige
+  letzte EAN hinterglegt sein.
+
+- »Belege, die ohne Vorgangsbezeichnung gespeichert werden dürfen«
+  in der Mandantenkonfiguration ersetzt die bisherige Einstelloption
+  »Vorgangsbezeichnung in Einkaufs- und Verkaufsbelegen erzwingen«.
+  Damit besteht die Möglichkeit, die Vorgangsbezeichnung nun individuell
+  für einzelne Belegtypen einzufordern, statt nur global für alle Belegtypen.
+Entfernte Features:
+
+- Das Skript scripts/csv-import-from-shell.sh wurde entfernt
+  Das Skript hatte nicht mehr zuverlässig funktioniert; wir raten zudem
+  ausdrücklich davon ab, die Weboberfläche als Ersatz für eine API fernzubedienen.
+  Als Ersatz für die Funktionalität kommt in Frage:
+  - Fremdsysteme mit kivitendo integrieren, so dass kivitendo als führendes System
+    jede Änderung direkt per API Call ins Fremdsystem synchronisiert.
+  - Background-Job zur periodischen Synchronisierung implementieren oder den
+    CsvImport Background Job dafür anpassen.
 
 Bugfixes von Github-Issues (https://github.com/kivitendo/kivitendo-erp/issues/):
 

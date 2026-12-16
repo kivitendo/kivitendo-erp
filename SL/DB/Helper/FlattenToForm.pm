@@ -12,7 +12,7 @@ sub flatten_to_form {
 
   my $vc = $self->can('customer_id') && $self->customer_id ? 'customer' : 'vendor';
 
-  _copy($self, $form, '', '', 0, qw(id type taxzone_id ordnumber quonumber invnumber donumber cusordnumber taxincluded shippingpoint shipvia notes intnotes cp_id
+  _copy($self, $form, '', '', 0, qw(id type taxzone_id ordnumber quonumber invnumber donumber cusordnumber taxincluded shippingpoint shipvia notes notes_bottom intnotes cp_id
                                     employee_id salesman_id closed department_id language_id payment_id delivery_customer_id delivery_vendor_id shipto_id proforma
                                     globalproject_id delivered transaction_description container_type accepted_by_customer invoice storno storno_id dunning_config_id
                                     orddate quodate reqdate gldate duedate deliverydate datepaid transdate tax_point_start tax_point delivery_term_id billing_address_id
@@ -125,10 +125,11 @@ sub flatten_to_form {
       $form->{"deliverydate_oe_${idx}"} = $date;
       $form->{"reqdate_${idx}"}         = $date;
     }
-    if (ref($self) eq 'SL::DB::DeliveryOrder'){
-      my $in_out   = $form->{type} =~ /^sales|^supplier/ ? 'out' : 'in';
-      $form->{"stock_" . $in_out . "_" . ${idx}} = prepare_stock_info($self,$item);
+
+    if (my $in_out = $self->type_data->features('stock') && $self->type_data->properties('transfer')) {
+      $form->{"stock_" . $in_out . "_" . ${idx}} = prepare_stock_info($self, $item);
     }
+
   }
 
   _copy_custom_variables($self, $form, 'vc_cvar_', '', $cvar_validity{vc});
@@ -142,14 +143,14 @@ sub prepare_stock_info {
 
   $item->{stock_info} = SL::YAML::Dump([
     map +{
-      delivery_order_items_stock_id => $_->id,
+      order_items_stock_id          => $_->id,
       qty                           => $_->qty,
       warehouse_id                  => $_->warehouse_id,
       bin_id                        => $_->bin_id,
       (bestbefore                   => ($_->bestbefore && $_->bestbefore->to_kivitendo)) x !! $_->bestbefore,
       chargenumber                  => $_->chargenumber,
       unit                          => $_->unit,
-    }, $item->delivery_order_stock_entries
+    }, $item->stock_entries
   ]);
 }
 
@@ -182,9 +183,7 @@ sub _copy_custom_variables {
   foreach my $cvar (@{ $obj->cvars_by_config }) {
     next if $cvar_validity && !$cvar_validity->{ $cvar->config_id };
 
-    my $value = ($cvar->config->type =~ m{^(?:bool|customer|vendor|part)$})
-              ? $cvar->value
-              : $cvar->value_as_text;
+    my $value = $cvar->value_normalized;
 
     $form->{ $prefix . $cvar->config->name . $postfix } = $value;
   }

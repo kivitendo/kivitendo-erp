@@ -26,18 +26,18 @@
  <td>[% row.bestbefore | html %]</td>
  [% END %]
 
- <td>[% row.available_qty | html %]</td>
+ <td class="numeric">[% row.available_qty | html %]&nbsp;[% do_unit | html %]</td>
  <td>
   [% L.input_tag("qty", row.stock_qty                              ? LxERP.format_amount(row.stock_qty)
                       : (WHCONTENTS.size == 1) && (!row.stock_qty) ? LxERP.format_amount(do_qty)
                       : "", class="numeric data-qty", size="12") %]</td>
- <td>[% L.select_tag("unit_" _ loop.count, part.unit_obj.convertible_units, value_key="name", default=row.stock_unit, class="data-unit") %]</td>
+ <td>[% L.select_tag("unit_" _ loop.count, part.unit_obj.convertible_units, value_key="name", default=(row.stock_unit || do_unit), class="data-unit") %]</td>
 
  <td style="display:none">
   [% L.hidden_tag("warehouse_id", row.warehouse_id, class="data-warehouse-id") %]
   [% L.hidden_tag("bin_id", row.bin_id, class="data-bin-id") %]
   [% L.hidden_tag("chargenumber", row.chargenumber, class="data-chargenumber") %]
-  [% L.hidden_tag("delivery_order_items_stock_id", row.delivery_order_items_stock_id, class="data-stock-id") %]
+  [% L.hidden_tag("order_items_stock_id", row.stock_order_items_stock_id, class="data-stock-id") %]
   [% L.hidden_tag("bestbefore", row.bestbefore, class="data-bestbefore") IF INSTANCE_CONF.get_show_bestbefore %]
  </td>
 </tr>

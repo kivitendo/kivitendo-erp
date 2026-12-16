@@ -149,7 +149,7 @@
       &%
       <%qty%> <%unit%> &%
       <%sellprice%>\,\currency&%
-      <%if optional%>\optional<%else%><%linetotal%>\,\currency<%if p_discount%>\par{\sffamily\scriptsize{(-<%p_discount%>\,\%)}}<%end p_discount%><%end optional%>
+      <%linetotal%>\,\currency<%if p_discount%>\par{\sffamily\scriptsize{(-<%p_discount%>\,\%)}}<%end p_discount%>
       \tabularnewline
       <%if discount_sub%>%
         \rlap{\zwischensumme}& & & & &
@@ -181,6 +181,11 @@
     \textbf{\rechnungsbetrag: <%iap_final_amount%> \currency} \\%
   <%end iap_existing%>
   <%end%>%
+
+  <%if notes_bottom%>%
+    <%notes_bottom%>%
+    \vspace{0.5cm}
+  <%end notes_bottom%>%
 
   \Ifstr{<%deliverydate%>}{}{%
     \leistungsdatumGleichRechnungsdatum%

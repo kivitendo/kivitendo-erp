@@ -93,6 +93,20 @@ namespace('kivi.Order', function(ns) {
     $.post("controller.pl", data, kivi.eval_json_result);
   };
 
+  ns.close_order = function() {
+    let data = [];
+    let id = $("#id").val();
+
+    if (!id) {
+      alert(kivi.t8('This object has not been saved yet.'));
+      return;
+    }
+
+    data.push({ name: 'id', value: id });
+    data.push({ name: 'action', value: 'Order/close_order' });
+    $.post("controller.pl", data, kivi.eval_json_result);
+  }
+
   ns.show_print_options = function(params) {
     if (!ns.check_cv()) return;
 
@@ -253,6 +267,9 @@ namespace('kivi.Order', function(ns) {
       method: 'POST',
       dataType: 'json',
       success: function(data){
+        if (data.error) {
+          return kivi.Flash.display_flash('error', kivi.html_escape(data.error));
+        }
         if (!data.is_standard) {
           $('#currency_name').text(data.currency_name);
           if (data.exchangerate) {
@@ -317,6 +334,16 @@ namespace('kivi.Order', function(ns) {
     var html_elt  = $(row).find('[name="sellprice_text"]');
     price_elt.val(price_str);
     html_elt.html(price_str);
+  };
+
+  ns.on_optional_change = function(event) {
+    var $row              = $(event.target).closest('div[name="second_row"]').closest("tbody");
+    var $linetotal        = $row.find('div[name="linetotal"]');
+    var new_optional_type = $row.find('[name="order.orderitems[].optional"]').val();
+
+    for (const optional_type of [ "regular", "optional", "included", "alternative", "at_cost" ])
+      $linetotal.removeClass("position_optional_" + optional_type);
+    $linetotal.addClass("position_optional_" + new_optional_type);
   };
 
   ns.on_subtotal_change = function(event) {
@@ -399,6 +426,10 @@ namespace('kivi.Order', function(ns) {
     kivi.run_once_for('.unitselect', 'on_change_unit_with_oldval', function(elt) {
       $(elt).data('oldval', $(elt).val());
       $(elt).change(ns.unit_change);
+    });
+
+    kivi.run_once_for('.optional_select', 'on_change_optional', function(elt) {
+      $(elt).change(ns.on_optional_change);
     });
 
     kivi.run_once_for('.kivi_orderjs_subtotal', 'on_change_subtotal_change', function(elt) {

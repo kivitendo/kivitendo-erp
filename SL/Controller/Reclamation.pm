@@ -969,7 +969,7 @@ sub action_load_second_rows {
     my $idx  = first_index { $_ eq $item_id } @{ $::form->{reclamation_item_ids} };
     my $item = $self->reclamation->items_sorted->[$idx];
 
-    $self->js_load_second_row($item, $item_id, 0);
+    $self->js_load_second_row($item, $item_id);
   }
 
   $self->js->run('kivi.Reclamation.init_row_handlers') if $self->reclamation->is_sales; # for lastcosts change-callback
@@ -1034,20 +1034,7 @@ sub action_update_row_from_master_data {
 }
 
 sub js_load_second_row {
-  my ($self, $item, $item_id, $do_parse) = @_;
-
-  if ($do_parse) {
-    # Parse values from form (they are formated while rendering (template)).
-    # Workaround to pre-parse number-cvars (parse_custom_variable_values does
-    # not parse number values). This parsing is not necessary at all, if we
-    # assure that the second row/cvars are only loaded once.
-    foreach my $var (@{ $item->cvars_by_config }) {
-      if ($var->config->type eq 'number' && exists($var->{__unparsed_value})) {
-        $var->unparsed_value($::form->parse_amount(\%::myconfig, $var->{__unparsed_value}));
-      }
-    }
-    $item->parse_custom_variable_values;
-  }
+  my ($self, $item, $item_id) = @_;
 
   my $row_as_html = $self->p->render('reclamation/tabs/basic_data/_second_row', ITEM => $item, TYPE => $self->type);
 
@@ -1181,7 +1168,6 @@ sub init_models {
         by  => 'record_number',
         dir => 0,
       },
-      id                      => t8('ID'),
       record_number           => t8('Reclamation Number'),
       employee                => t8('Employee'),
       salesman                => t8('Salesman'),
@@ -1192,7 +1178,7 @@ sub init_models {
       department              => t8('Department'),
       globalproject           => t8('Project Number'),
       cv_record_number        => ($self->type_data->properties('is_customer') ? t8('Customer Record Number') : t8('Vendor Record Number')),
-      transaction_description => t8('Description'),
+      transaction_description => t8('Transaction description'),
       notes                   => t8('Notes'),
       intnotes                => t8('Internal Notes'),
       shippingpoint           => t8('Shipping Point'),
@@ -1225,6 +1211,7 @@ sub init_models {
         'customer',      'vendor',   'employee',   'salesman',
         'contact',       'language', 'department', 'globalproject',
         'delivery_term', 'payment',  'currency',   'taxzone',
+        'reclamation_items', 'reclamation_items.reason', 'reclamation_items.part',
       ],
     );
 }
@@ -1419,7 +1406,7 @@ sub make_reclamation {
 
   my @items;
   my $pos = 1;
-  foreach my $form_attr (@{$form_reclamation_items}) {
+  foreach my $form_attr (@{$form_reclamation_items || []}) {
     my $item = make_item($reclamation, $form_attr);
     $item->position($pos);
     push @items, $item;
@@ -1543,7 +1530,10 @@ sub setup_custom_shipto_from_form {
     my $shipto_attrs  = {map {                                  $_   => delete $form->{$_}} grep { m{^shipto}      } keys %$form};
 
     $custom_shipto->assign_attributes(%$shipto_attrs);
-    $custom_shipto->cvar_by_name($_)->value($shipto_cvars->{$_}) for keys %$shipto_cvars;
+
+    # The cvar values come from form. So they are unparsed and must be parsed before saving.
+    $custom_shipto->cvar_by_name($_)->unparsed_value($shipto_cvars->{$_}) for keys %$shipto_cvars;
+    $custom_shipto->parse_custom_variable_values;
   }
 }
 
@@ -1566,12 +1556,7 @@ sub get_unalterable_data {
 
   foreach my $item (@{ $self->reclamation->items }) {
     # autovivify all cvars that are not in the form (cvars_by_config can do it).
-    # workaround to pre-parse number-cvars (parse_custom_variable_values does not parse number values).
-    foreach my $var (@{ $item->cvars_by_config }) {
-      if ($var->config->type eq 'number' && exists($var->{__unparsed_value})) {
-        $var->unparsed_value($::form->parse_amount(\%::myconfig, $var->{__unparsed_value}));
-      }
-    }
+    $item->cvars_by_config;
     $item->parse_custom_variable_values;
   }
 }
@@ -1723,7 +1708,6 @@ sub prepare_report {
 
   # TODO: shipto_id is not linked to custom_shipto
   my @columns_order = qw(
-    id
     record_number
     employee
     salesman
@@ -1734,6 +1718,8 @@ sub prepare_report {
     department
     globalproject
     cv_record_number
+    reasons
+    partnumbers
     transaction_description
     notes
     intnotes
@@ -1773,10 +1759,6 @@ sub prepare_report {
   );
 
   my %column_defs = (
-    id => {
-      obj_link => sub {$self->url_for(action => 'edit', id => $_[0]->id, type => $self->type, callback => $callback)},
-      sub      => sub { $_[0]->id },
-    },
     record_number => {
       obj_link => sub {$self->url_for(action => 'edit', id => $_[0]->id, type => $self->type, callback => $callback)},
       sub      => sub { $_[0]->record_number },
@@ -1810,7 +1792,7 @@ sub prepare_report {
       sub      => sub { $_[0]->transaction_description },
     },
     notes => {
-      sub      => sub { $_[0]->notes },
+      sub      => sub { $_[0]->notes_as_stripped_html },
     },
     intnotes => {
       sub      => sub { $_[0]->intnotes },
@@ -1891,6 +1873,20 @@ sub prepare_report {
     closed => {
       sub      => sub { $_[0]->closed ? t8('Yes') : t8('No') },
     },
+    reasons => {
+      sub      => sub { join(', ', map {$_->reason->name} @{$_[0]->items_sorted}) },
+      # When reclamtions are filtered by an item attribute (reasons/partnumbers),
+      # only items matching the filter are in the reason objects. So only these
+      # reasons are shown. If all reaseons should be displayed, the reason objects
+      # has to be newly loaded, but that might be a performance issue. E.g.:
+      # sub      => sub { my $obj = SL::DB::Reclamation->new(id => $_[0]->id)->load(with => ['reclamation_items', 'reclamation_items.reason']); join(', ', map {$_->reason->name} @{$obj->items_sorted}) },
+      text     => t8("Reclamation Reasons"),
+    },
+    partnumbers => {
+      sub      => sub { join(', ', map {$_->part->partnumber} @{$_[0]->items_sorted}) },
+      # sub      => sub { my $obj = SL::DB::Reclamation->new(id => $_[0]->id)->load(with => ['reclamation_items', 'reclamation_items.part']); join(', ', map {$_->part->partnumber} @{$obj->items_sorted}) },
+      text     => t8("Part numbers"),
+    },
   );
   if ($self->type_data->properties('is_customer')) {
     $column_defs{customer} = ({
@@ -1930,7 +1926,7 @@ sub prepare_report {
   }
   $self->models->add_additional_url_params(
     active_in_report => $::form->{active_in_report});
-  map { $column_defs{$_}->{visible} = $::form->{active_in_report}->{"$_"} }
+  map { $column_defs{$_}->{visible} = $::form->{active_in_report}->{"$_"} // 0 }
     keys %column_defs;
 
   ## add cvars TODO: Add own cvars
@@ -1948,8 +1944,8 @@ sub prepare_report {
 
   #my @cvar_column_form_names = ('_include_cvars_from_form', map { "include_cvars_" . $_->name } @{ $self->includeable_cvar_configs });
 
-  # make all sortable
-  my @sortable = keys %column_defs;
+  # make all sortable, except reasons and partnumbers
+  my @sortable = grep { my $key = $_; none { $_ eq $key } qw(reasons partnumbers) } keys %column_defs;
 
   my $filter_html = SL::Presenter::ReclamationFilter::filter(
     $::form->{filter}, $self->type, active_in_report => $::form->{active_in_report}

@@ -14,7 +14,7 @@
   [% END %]
   [% IF SELF.part.description %]
     <h2 class="record-title col">
-      [% SELF.part.description %] [% IF SELF.part.partnumber %]<small>([%  SELF.part.partnumber %])</small>[% END %]
+      [% SELF.part.description | html %] [% IF SELF.part.partnumber %]<small>([%  SELF.part.partnumber | html %])</small>[% END %]
     </h2>
   [% END %]
 [% END %]
@@ -43,7 +43,9 @@
       <tr>
         <th>[% 'EAN-Code' | $T8 %]</th>
         <td>
-          [% L.input_tag("part.ean", SELF.part.ean, class='wi-wide', size=10, "data-validate"="trimmed_whitespaces") %]
+          [% L.checkbox_tag("on_save_set_next_free_ean", label=LxERP.t8('if empty, will be set upon saving'), disabled=SELF.part.ean) %]
+          <br>
+          [% L.input_tag("part.ean", SELF.part.ean, class='wi-wide', "data-validate"="trimmed_whitespaces") %]
           [% P.context_help_tag(LxERP.t8('Officially the GS1 GTIN, which incorporates EAN, ISBN and others.'))%]
         </td>
       </tr>
@@ -63,12 +65,6 @@
       <tr>
         <th>[% 'Booking group' | $T8 %]</th>
         <td>[% L.select_tag('part.buchungsgruppen_id', SELF.all_buchungsgruppen, default=SELF.part.buchungsgruppen_id, title_key='description', value_key='id', with_empty=0, class='wi-wide') %]</td>
-      </tr>
-      [% END %]
-      [% IF SELF.all_payment_terms.size %]
-      <tr>
-        <th>[% 'Payment Terms' | $T8 %]</th>
-        <td>[% L.select_tag('part.payment_id', SELF.all_payment_terms, default=SELF.part.payment_id, title_key='description', value_key='id', with_empty=1, class='wi-wide') %]</td>
       </tr>
       [% END %]
       <tr>

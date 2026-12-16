@@ -776,7 +776,8 @@ sub item_selected {
 
       if ($best_price) {
         $::form->{"sellprice_$i"}           = $best_price->price;
-        $::form->{"active_price_source_$i"} = $best_price->source;
+        $::form->{"active_price_source_$i"} = $::instance_conf->get_prices_always_free ? ""
+                                                                                       : $best_price->source;
       }
 
       my $best_discount = $price_source->best_discount;
@@ -788,10 +789,6 @@ sub item_selected {
     }
 
     $form->{"marge_price_factor_$i"} = $new_item->{price_factor};
-
-    if ($form->{"part_payment_id_$i"} ne "") {
-      $form->{payment_id} = $form->{"part_payment_id_$i"};
-    }
 
     my ($dec)         = ($form->{"sellprice_$i"} =~ /\.(\d+)/);
     $dec              = length $dec;
@@ -1093,7 +1090,6 @@ sub order {
      foreach my $var (@{ $item->cvars_by_config }) {
       my $key = 'ic_cvar_' . $var->config->name . '_' . $row;
       $var->unparsed_value($::form->{$key});
-      $var->unparsed_value($::form->parse_amount(\%::myconfig, $var->{__unparsed_value})) if ($var->config->type eq 'number' && exists($var->{__unparsed_value}));
     }
     $item->parse_custom_variable_values;
 
