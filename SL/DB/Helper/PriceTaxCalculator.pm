@@ -127,11 +127,18 @@ sub _calculate_item {
   }
   my $chart = $part->get_chart(type => $data->{is_sales} ? 'income' : 'expense', taxzone => $self->taxzone_id);
   if (!$data->{allow_optional_items} || ($item->optional eq 'regular')) {
+    # Ein Steuersatz ohne Steuerkonto (0 %-Sätze wie § 12 Abs. 3 UStG) darf in
+    # taxes_by_tax_id nicht fehlen, sonst enthält die Aufschlüsselung der
+    # E-Rechnung diese Steuerkategorie nicht.
+    my $tax_id = $taxkey->tax_id;
+    if (defined $tax_id) {
+      $data->{taxes_by_tax_id}->{ $tax_id } ||= 0;
+      $data->{taxes_by_tax_id}->{ $tax_id }  += $tax_amount;
+    }
+
     if ($taxkey->tax->chart_id) {
       $data->{taxes_by_chart_id}->{ $taxkey->tax->chart_id } ||= 0;
       $data->{taxes_by_chart_id}->{ $taxkey->tax->chart_id }  += $tax_amount;
-      $data->{taxes_by_tax_id}->{ $taxkey->tax_id }          ||= 0;
-      $data->{taxes_by_tax_id}->{ $taxkey->tax_id }           += $tax_amount;
     } elsif ($tax_amount) {
       die "tax_amount != 0 but no chart_id for taxkey " . $taxkey->id . " tax " . $taxkey->tax->id;
     }
@@ -355,7 +362,9 @@ the values the rounded calculated taxes.
 =item C<taxes_by_tax_id>
 
 A hash reference with the calculated taxes. The keys are tax IDs,
-the values the calculated taxes.
+the values the calculated taxes. Unlike C<taxes_by_chart_id> it also
+contains taxes that have no tax account assigned, so that a complete
+breakdown by tax rate can be derived from it.
 
 =item C<amounts>
 
