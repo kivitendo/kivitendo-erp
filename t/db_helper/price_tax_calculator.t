@@ -193,6 +193,28 @@ sub test_default_invoice_one_item_19_tax_not_included() {
   }, "${title}: calculated data");
 }
 
+sub test_default_invoice_one_item_0_tax_without_account() {
+  reset_state();
+
+  # 'Außerhalb EU' maps the accounting group to the tax 'Keine Steuer':
+  # 0 % and no tax account assigned.
+  my $taxzone  = SL::DB::Manager::TaxZone->find_by(description => 'Außerhalb EU') || croak "No taxzone";
+  my $customer = new_customer(name => 'Test Customer Ausland', taxzone_id => $taxzone->id)->save;
+
+  my $item    = new_item(qty => 2.5);
+  my $invoice = create_sales_invoice(
+    transdate    => $transdate,
+    customer     => $customer,
+    invoiceitems => [ $item ],
+  );
+
+  my $title = 'default invoice, one item, 0% tax without tax account';
+  my %data  = $invoice->calculate_prices_and_taxes;
+
+  is_deeply($data{taxes_by_tax_id},   { 0 => 0 }, "${title}: tax is listed in taxes_by_tax_id");
+  is_deeply($data{taxes_by_chart_id}, {},         "${title}: tax has no entry in taxes_by_chart_id");
+}
+
 sub test_default_invoice_two_items_19_7_tax_not_included() {
   reset_state();
 
@@ -695,6 +717,7 @@ Support::TestSetup::login();
 $transdate = DateTime->today_local;
 $transdate->set_year(2019) if $transdate->year == 2020; # use year 2019 in 2020, because of tax rate change in Germany
 
+test_default_invoice_one_item_0_tax_without_account();
 test_default_invoice_one_item_19_tax_not_included();
 test_default_invoice_two_items_19_7_tax_not_included();
 test_default_invoice_three_items_sellprice_rounding_discount();
