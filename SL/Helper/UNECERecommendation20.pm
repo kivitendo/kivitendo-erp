@@ -25,7 +25,7 @@ my @mappings = (
   [ 'HUR', qr{^(?:h(?:our)?|std(?:unde)?)$}i ],
   [ 'DAY', qr{^(?:day|tag)$}i ],
   [ 'WEE', qr{^(?:week|woche)$}i ],
-  [ 'MON', qr{^mon(?:th|at|atlich)?$}i ],
+  [ 'MON', qr{^mon(?:\.|th|at(?:\(e\))?|atlich)$}i ],
   [ 'QAN', qr{^quart(?:er|al|alsweise)?$}i ],
   [ 'ANN', qr{^(?:yearly|annually|jährlich|Jahr)?$}i ],
 
@@ -38,6 +38,10 @@ my @mappings = (
   # volumes
   [ 'MLT', qr{^(?:ml|milli *liter|milli *litre)$}i ],
   [ 'LTR', qr{^(?:l|liter|litre)$}i ],
+
+  # electrical power and energy
+  [ 'KWH', qr{^(?:kwh|kilo *watt *stunde?|kilowatt *hour)$}i ],
+  [ 'KWT', qr{^(?:kw|kilo *watt|kw *p|kw-peak|kilowatt *peak|kilowatt-?spitze)$}i ],
 
   # digital information
   [ 'C37', qr{^(?:kbit|kilobit?)$}i ],
@@ -54,7 +58,7 @@ my @mappings = (
   [ 'E48', qr{^(?:arbeits-?einheit|arbeits-?wert|ae|aw)$}i ],
 
   # miscellaneous
-  [ 'C62', qr{^(?:stck|stück|pieces?|pc|psch|pauschal|licenses?|lizenz(?:en)?)$}i ],
+  [ 'C62', qr{^(?:stck|stück|pieces?|pc|psch|pauschal|licenses?|lizenz(?:en)?|x)$}i ],
 );
 
 sub map_name_to_code {
