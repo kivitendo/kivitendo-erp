@@ -195,6 +195,11 @@ is($xml =~ m{<ram:LanguageID>deu</ram:LanguageID>}, 1, "ram:LanguageID is deu");
 $invoice->customer->create_zugferd_invoices(SL::ZUGFeRD::PROFILE_XRECHNUNG() * 2 + 1); # XRechnung 3.0
 $invoice->customer->save;
 
+# some salesperson info fields are mandatory for XRechnung
+# to set delete_... is simpler then setting values in AuthUser ;)
+$invoice->salesman->{deleted_email} = 'sales@vendor.none';
+$invoice->salesman->{deleted_tel}   = '012345';
+
 $invoice->language($language1);
 $invoice->save;
 $xml = $invoice->create_zugferd_data;
