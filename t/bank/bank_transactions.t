@@ -1,4 +1,4 @@
-use Test::More tests => 488;
+use Test::More tests => 490;
 
 use strict;
 
@@ -389,6 +389,27 @@ sub test_skonto_project_upgrade {
 
   my @projects = map { $_->project_id } @{ SL::DB::Manager::AccTransaction->get_all(where => [ acc_trans_id => \@skonto_ids ]) };
   is_deeply(\@projects, [ ($project->id) x 3 ], "$testname: upgrade sets project of skonto line and tax correction");
+
+  # it keeps a project set before and leaves skonto of invoices with different projects without project
+  my $other_project = create_project(projectnumber => 'bt-skonto-2', description => 'Bank Skonto 2');
+  my ($skonto_line_id, @correction_ids) = @skonto_ids;
+  SL::DB::Manager::AccTransaction->update_all(set => { project_id => $other_project->id }, where => [ acc_trans_id => $skonto_line_id ]);
+  SL::DB::Manager::AccTransaction->update_all(set => { project_id => undef },              where => [ acc_trans_id => \@correction_ids ]);
+  my $other_line = SL::DB::AccTransaction->new(trans_id   => $ar_transaction->id,
+                                               chart_id   => $ar_amount_chart->id,
+                                               chart_link => $ar_amount_chart->link,
+                                               amount     => 0,
+                                               transdate  => $dt,
+                                               taxkey     => 0,
+                                               tax_id     => SL::DB::Manager::Tax->find_by(taxkey => 0)->id,
+                                               project_id => $other_project->id)->save;
+
+  $error = SL::DBUpgrade2->new(form => $::form, return_on_error => 1)
+    ->process_query(SL::DB->client->dbh, 'sql/Pg-upgrade2/acc_trans_skonto_project.sql');
+  my %project_of = map { ($_->acc_trans_id => $_->project_id) } @{ SL::DB::Manager::AccTransaction->get_all(where => [ acc_trans_id => \@skonto_ids ]) };
+  is($project_of{$skonto_line_id}, $other_project->id, "$testname: upgrade keeps a project set before");
+  is_deeply([ @project_of{@correction_ids} ], [ undef, undef ], "$testname: upgrade leaves skonto of invoices with different projects without project");
+  $other_line->delete;
 }
 
 sub test_bt_error {
