@@ -156,8 +156,8 @@ sub list_names {
     );
   }
 
-  my @zugferd_settings_list = _zugferd_settings();
-  my $zugferd_filter        = $form->{create_zugferd_invoices} eq '' ? undef : $zugferd_settings_list[$form->{create_zugferd_invoices} + 1]->[1];
+  my %zugferd_settings_map = map { $_->[0] => $_ } _zugferd_settings();
+  my $zugferd_filter       = $form->{create_zugferd_invoices} eq '' ? undef : $zugferd_settings_map{$form->{create_zugferd_invoices}}->[1];
 
   push @options, $locale->text('Name')                               . " : $form->{name}"                  if $form->{name};
   push @options, $locale->text('Department') . ' 1'                  . " : $form->{department_1}"          if $form->{department_1};
