@@ -75,8 +75,22 @@ my %html_replace = (
   '<br>'      => '<text:line-break/>',
 );
 
+# Markup can reach the templates in two forms: as actual tags ("<b>") or
+# HTML-escaped ("&lt;b&gt;"), the latter being what editors store when markup
+# was typed as plain text. Both have to produce the same output, as escaping
+# the decoded tags would print them literally. The paragraph tags are not in
+# the map above but handled inline in _format_html.
+my %markup_tag_names = map { $_ => 1 } qw(p);
+foreach my $tag (keys %html_replace) {
+  $markup_tag_names{$1} = 1 if $tag =~ m{^</?([a-z]+)};
+}
+
+my $escaped_markup_re = qr{ &lt; (/?) \s* (@{[ join '|', sort keys %markup_tag_names ]}) \s* (/?) &gt; }ix;
+
 sub _format_html {
   my ($self, $content, %params) = @_;
+
+  $content =~ s{$escaped_markup_re}{'<' . $1 . $2 . ($3 ? '/' : '') . '>'}ge;
 
   my $in_p        = 0;
   my $p_start_tag = qq|<text:p text:style-name="@{[ $self->{current_text_style} ]}">|;
