@@ -81,7 +81,8 @@ sub action_stock_usage {
 sub getnumcolumns {
   my ($self) = @_;
   return qw(stock incorrection found insum back outcorrection disposed
-                     missing shipped used outsum consumed averconsumed);
+                     missing shipped used outsum consumed averconsumed
+                     onhand);
 }
 
 sub action_usage {
@@ -103,12 +104,14 @@ sub action_usage {
   push @columns , qw(ptype unit) if $form->{report_generator_output_format} eq 'HTML';
 
   my @numcolumns = qw(stock incorrection found insum back outcorrection disposed
-                     missing shipped used outsum consumed averconsumed);
+                     missing shipped used outsum consumed averconsumed
+                     onhand);
 
   push @columns , $self->getnumcolumns();
 
   my @hidden_variables = qw(reporttype year duetyp fromdate todate
-                            warehouse_id bin_id partnumber description bestbefore chargenumber partstypes_id);
+                            warehouse_id bin_id partnumber description bestbefore chargenumber partstypes_id
+                            l_into_bin l_from_bin l_usage_without l_onhand);
   my %column_defs = (
     'partnumber'      => { 'text' => $locale->text('Part Number'), },
     'partdescription' => { 'text' => $locale->text('Part_br_Description'), },
@@ -126,11 +129,16 @@ sub action_usage {
     'outsum'          => { 'text' => $locale->text('sum'), },
     'consumed'        => { 'text' => $locale->text('consumed'), },
     'averconsumed'    => { 'text' => $locale->text('averconsumed_br'), },
+    'onhand'          => { 'text' => $locale->text('Onhand'), },
   );
 
+  map { $column_defs{$_}->{visible} = 1 } qw(partnumber partdescription);
+  map { $column_defs{$_}->{visible} = 1 } qw(ptype unit) if $form->{report_generator_output_format} eq 'HTML';
+  map { $column_defs{$_}->{visible} = 1 } qw(stock incorrection found insum)                          if $::form->{l_into_bin};
+  map { $column_defs{$_}->{visible} = 1 } qw(back outcorrection disposed missing shipped used outsum) if $::form->{l_from_bin};
+  map { $column_defs{$_}->{visible} = 1 } qw(consumed averconsumed)                                   if $::form->{l_usage_without};
+  map { $column_defs{$_}->{visible} = 1 } qw(onhand)                                                  if $::form->{l_onhand};
 
-  map { $column_defs{$_}->{visible} = 1 } @columns;
-  #map { $column_defs{$_}->{visible} = $form->{"l_${_}"} ? 1 : 0 } @columns;
   map { $column_defs{$_}->{align} = 'right' } @numcolumns;
 
   my @custom_headers = ();
@@ -138,14 +146,15 @@ sub action_usage {
   push @custom_headers, [
       { 'text' => $locale->text('Part'),
         'colspan' => ($form->{report_generator_output_format} eq 'HTML'?4:2), 'align' => 'center'},
-      { 'text' => $locale->text('Into bin'), 'colspan' => 4, 'align' => 'center'},
-      { 'text' => $locale->text('From bin'), 'colspan' => 7, 'align' => 'center'},
-      { 'text' => $locale->text('UsageWithout'),    'colspan' => 2, 'align' => 'center'},
+      ({ 'text' => $locale->text('Into bin'), 'colspan' => 4, 'align' => 'center'})        x!!$::form->{l_into_bin},
+      ({ 'text' => $locale->text('From bin'), 'colspan' => 7, 'align' => 'center'})        x!!$::form->{l_from_bin},
+      ({ 'text' => $locale->text('UsageWithout'),    'colspan' => 2, 'align' => 'center'}) x!!$::form->{l_usage_without},
+      ({ 'text' => $locale->text('Part'),                            'align' => 'center'}) x!!$::form->{l_onhand},
   ];
 
   # Zeile 2:
   my @line_2 = ();
-  map { push @line_2 , $column_defs{$_} } @columns;
+  map { push @line_2 , $column_defs{$_} } grep { $column_defs{$_}{visible} } @columns;
   push @custom_headers, [ @line_2 ];
 
   $report->set_custom_headers(@custom_headers);
@@ -346,6 +355,7 @@ sub action_usage {
           $last_row->{outsum}->{data} = 0;
           $last_row->{consumed}->{data} = 0;
           $last_row->{averconsumed}->{data} = 0;
+          $last_row->{onhand}->{data} = $entry->part->onhand;
       }
       if ( !$allrows && $row_ind >= $last_nr ) {
           next;
@@ -371,6 +381,7 @@ sub action_usage {
       $pages->{common} = [ grep { $_->{visible} } @{ SL::DB::Helper::Paginated::make_common_pages($pages->{page}, $pages->{max}) } ];
       $self->{pages} = $pages;
       $searchparams{action} = "usage";
+      $searchparams{$_} = 1 for grep { $::form->{$_} } qw( l_into_bin l_from_bin l_usage_without l_onhand);
       $self->{base_url} = $self->url_for(\%searchparams );
       #$main::lxdebug->message(LXDebug->DEBUG2(), "page=".$pages->{page}." url=".$self->{base_url});
 
