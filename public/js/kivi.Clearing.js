@@ -246,9 +246,34 @@ namespace('kivi.Clearing', function(ns) {
   // server calls
   //
 
+  // shown if a request fails on the HTTP level; errors of the controller
+  // itself arrive as normal JSON responses and are shown by eval_json_result
+  var display_request_error = function(xhr, status) {
+    if (status === 'abort') return;
+    kivi.Flash.display_flash('error', kivi.t8('The request could not be completed. Please try again.'));
+  };
+
+  // Only the response to the latest request may fill the list: a running
+  // request is aborted, and a late response to an older one is discarded.
+  // The old list is replaced while loading, so it can't be used any more.
+  var list_request;
+  var list_request_counter = 0;
+
   ns.load_list = function() {
+    // counting first means that the handlers of an aborted or late request
+    // see that they aren't current any more and do nothing
+    var counter    = ++list_request_counter;
+    var is_current = function() { return counter === list_request_counter; };
+
+    if (list_request) list_request.abort();
+    list_request = undefined;
+    anchor       = undefined;
+
+    var $list = $('#clearing_list');
+
     if (!$('#filter_chart_id').val()) {
-      $('#clearing_list').html('');
+      $list.html('');
+      ns.update_sums();
       kivi.Flash.display_flash('error', kivi.t8('No chart selected'));
       $('#filter_chart_id_name').focus();
       return;
@@ -256,7 +281,29 @@ namespace('kivi.Clearing', function(ns) {
 
     var data = $('#clearing_filter').serializeArray();
     data.push({ name: 'action', value: 'Clearing/list' });
-    $.post('controller.pl', data, kivi.eval_json_result);
+
+    $list
+      .attr('aria-busy', 'true')
+      .html($('<div class="wrapper">').append($('<p>').text(kivi.t8('Loading...'))));
+    ns.update_sums();
+
+    list_request = $.ajax({ url: 'controller.pl', type: 'POST', data: data, dataType: 'json' })
+      .done(function(json) {
+        if (!is_current()) return;
+        // errors of the controller come as { error: ... } with status 200
+        if (json && json.error) $list.html('');
+        kivi.eval_json_result(json);
+      })
+      .fail(function(xhr, status) {
+        if (!is_current()) return;
+        $list.html('');
+        display_request_error(xhr, status);
+      })
+      .always(function() {
+        if (!is_current()) return;
+        list_request = undefined;
+        $list.removeAttr('aria-busy');
+      });
   };
 
   var creating = false;
@@ -270,6 +317,7 @@ namespace('kivi.Clearing', function(ns) {
     $selected.each(function() { data.push({ name: 'acc_trans_ids[]', value: $(this).data('id') }); });
 
     $.post('controller.pl', data, kivi.eval_json_result)
+      .fail(display_request_error)
       .always(function() { creating = false; });
   };
 
@@ -285,7 +333,8 @@ namespace('kivi.Clearing', function(ns) {
   ns.remove_cleared_group = function(cleared_group_id) {
     if (!confirm(kivi.t8('Do you really want to undo this clearing?'))) return;
 
-    $.post('controller.pl', { action: 'Clearing/remove_cleared_group', cleared_group_id: cleared_group_id }, kivi.eval_json_result);
+    $.post('controller.pl', { action: 'Clearing/remove_cleared_group', cleared_group_id: cleared_group_id }, kivi.eval_json_result)
+      .fail(display_request_error);
   };
 
   // called by the controller after the bookings have been cleared

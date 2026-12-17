@@ -4513,6 +4513,7 @@ $self->{texts} = {
   'The record template \'#1\' has been loaded.' => '',
   'The record template \'#1\' has been saved.' => '',
   'The report doesn\'t contain entries.' => '',
+  'The request could not be completed. Please try again.' => '',
   'The required information consists of the IBAN and the BIC.' => '',
   'The required information consists of the IBAN, the BIC, the mandator ID and the mandate\'s date of signature.' => '',
   'The requirement spec has been deleted.' => '',

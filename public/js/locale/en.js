@@ -187,6 +187,7 @@ namespace("kivi").setupLocale({
 "The option field is empty.":"",
 "The port is missing.":"",
 "The recipient, subject or body is missing.":"",
+"The request could not be completed. Please try again.":"",
 "The selected database is still configured for client \"#1\". If you delete the database that client will stop working until you re-configure it. Do you still want to delete the database?":"",
 "The transfer has been canceled by the user.":"",
 "The transport cost article '#1' is missing. Do you want to continue anyway?":"",
