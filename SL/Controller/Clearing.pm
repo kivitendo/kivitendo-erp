@@ -10,13 +10,14 @@ use SL::DB::Chart;
 use SL::DB::ClearedGroup;
 use SL::DB::Department;
 use SL::DBUtils qw(selectall_array_query);
+use SL::Helper::Flash qw(flash);
 use SL::Locale::String qw(t8);
 
 use List::MoreUtils qw(any);
 
 use Rose::Object::MakeMethods::Generic (
   'scalar'                => [ qw(chart fromdate todate project_id department_id load_cleared) ],
-  'scalar --get_set_init' => [ qw(all_departments limit) ],
+  'scalar --get_set_init' => [ qw(all_departments limit invalid_dates) ],
 );
 
 __PACKAGE__->run_before('check_auth');
@@ -33,6 +34,8 @@ sub action_form {
   if ($self->chart && !$self->chart->clearing) {
     return $self->render('clearing/chart_missing', title => t8('Clear bookings'));
   }
+
+  flash('error', $_) for $self->invalid_date_messages;
 
   $self->setup_form_action_bar;
   $::request->layout->use_javascript('kivi.Clearing.js');
@@ -57,6 +60,12 @@ sub action_list {
       ->html('#clearing_list', '')
       ->flash('error', t8('Clearing is not enabled for this chart.'))
       ->render;
+  }
+
+  if (@{ $self->invalid_dates }) {
+    $self->js->html('#clearing_list', '');
+    $self->js->flash('error', $_) for $self->invalid_date_messages;
+    return $self->js->render;
   }
 
   my $bookings = SL::Clearing::load_chart_transactions({
@@ -152,6 +161,8 @@ sub init_all_departments { SL::DB::Manager::Department->get_all_sorted }
 
 sub init_limit { 1500 }
 
+sub init_invalid_dates { [] }
+
 sub parse_filter {
   my ($self) = @_;
 
@@ -164,14 +175,31 @@ sub parse_filter {
     $self->chart(SL::DB::Manager::Chart->find_by(id => $filter->{chart_id} || $::form->{chart_id}));
   }
 
-  my $fromdate = $filter->{fromdate} || $::form->{fromdate};
-  my $todate   = $filter->{todate}   || $::form->{todate};
-  $self->fromdate($::locale->parse_date_to_object($fromdate)) if $fromdate;
-  $self->todate(  $::locale->parse_date_to_object($todate))   if $todate;
+  # parse_date_to_object dies on impossible dates (e.g. 31.02.) and returns
+  # undef for text that isn't a date at all. Both are reported to the user
+  # instead of being ignored silently.
+  foreach my $key (qw(fromdate todate)) {
+    my $value = $filter->{$key} || $::form->{$key};
+    next if !defined($value) || ($value eq '');
+
+    my $date = eval { $::locale->parse_date_to_object($value) };
+    if ($date) {
+      $self->$key($date);
+    } else {
+      push @{ $self->invalid_dates }, $value;
+    }
+  }
 
   $self->project_id(   $filter->{project_id}    || $::form->{project_id});
   $self->department_id($filter->{department_id} || $::form->{department_id});
   $self->load_cleared( $filter->{load_cleared}  ? 1 : 0);
+}
+
+# flash messages are inserted as HTML, so the user's input is escaped
+sub invalid_date_messages {
+  my ($self) = @_;
+
+  return map { t8('The date #1 is invalid.', $::locale->quote_special_chars('html', $_)) } @{ $self->invalid_dates };
 }
 
 # adds formatted date and record link to each booking, returns the sums

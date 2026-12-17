@@ -66,7 +66,7 @@
 
 <div id="clearing_list"></div>
 
-[%- IF SELF.chart %]
+[%- IF SELF.chart && !SELF.invalid_dates.size %]
 <script type="text/javascript"><!--
   $(function() { kivi.Clearing.load_list(); });
 --></script>

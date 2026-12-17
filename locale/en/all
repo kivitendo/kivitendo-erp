@@ -4330,6 +4330,7 @@ $self->{texts} = {
   'The database user is missing.' => '',
   'The dataset #1 has been created.' => '',
   'The dataset #1 has been deleted.' => '',
+  'The date #1 is invalid.'     => '',
   'The deductible amount'       => '',
   'The default value depends on the variable type:' => '',
   'The delivery term has been created.' => '',
