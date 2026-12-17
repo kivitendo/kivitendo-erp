@@ -782,12 +782,71 @@ sub action_transfer_do_transfer_mobile {
 
   die "cannot find transfer type 'transfer'" if !$transfer_type;
 
+  # Parse qtys;
+  $_->{qty} = $::form->parse_amount(\%::myconfig, $_->{qty}) for @$bin_qtys;
+
+  # Remove transfers with no qty and transfers to same bin.
+  $bin_qtys = [grep {$_->{qty} > 0.0 && $_->{bin_id} != $dst_bin->id} @$bin_qtys];
+
+  # Recheck stock, to prevent negative resulting stock if
+  # parts are transfered inbetween.
+  my @part_by = qw(bin part chargenumber);
+  push @part_by, 'bestbefore' if $::instance_conf->get_show_bestbefore;
+
+  my $stocked = get_stock(
+    part         => $part,
+    by           => \@part_by,
+    with_objects => 'bin',
+  );
+
+  my %stocked_qtys_by;
+  foreach my $stocked (@$stocked) {
+    if ($::instance_conf->get_show_bestbefore) {
+      $stocked_qtys_by{$stocked->{bin_id}}{$stocked->{chargenumber}}{$stocked->{bestbefore}//''} += $stocked->{qty};
+    } else {
+      $stocked_qtys_by{$stocked->{bin_id}}{$stocked->{chargenumber}}                             += $stocked->{qty};
+    }
+  }
+
+  my $is_result_negative = !!0;
+  foreach my $wanted (@$bin_qtys) {
+    if ($::instance_conf->get_show_bestbefore) {
+      my $current = $stocked_qtys_by{$wanted->{bin_id}}{$wanted->{chargenumber}}{$wanted->{bestbefore}//''} -= $wanted->{qty};
+      if ($current < 0) {
+        $is_result_negative = 1;
+        last;
+      }
+    } else {
+      my $current = $stocked_qtys_by{$wanted->{bin_id}}{$wanted->{chargenumber}}                            -= $wanted->{qty};
+      if ($current < 0) {
+        $is_result_negative = 1;
+        last;
+      }
+    }
+  }
+
+  if ($is_result_negative) {
+    flash_later('error',   t8('There must have been warehouse transfers inbetween. Selected transfers would result in negative stock.') . ' '
+                         . t8('Try again'));
+    $self->redirect_to(action  => 'transfer_select_src_bin_mobile',
+                       part_id => $part->id);
+    return $::dispatcher->end_request;
+  }
+
+  if (scalar @$bin_qtys == 0) {
+    flash_later('warning',   t8('Nothing to transfer.') . ' '
+                           . t8('Try again'));
+    $self->redirect_to(action  => 'transfer_select_src_bin_mobile',
+                       part_id => $part->id);
+    return $::dispatcher->end_request;
+  }
+
   my @transfers = map {
     {
       parts            => $part,
       dst_bin          => $dst_bin,
       src_bin          => SL::DB::Bin->load_cached($_->{bin_id}),
-      qty              => $::form->parse_amount(\%::myconfig, $_->{qty}),
+      qty              => $_->{qty},
       transfer_type_id => $transfer_type->id,
       comment          => $::form->{comment},
       chargenumber     => $_->{chargenumber},
