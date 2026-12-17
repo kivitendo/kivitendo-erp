@@ -61,7 +61,7 @@ sub action_stock_in {
 sub action_stock_usage {
   my ($self) = @_;
 
-  $::form->{title}   = t8('UsageE');
+  $::form->{title}   = t8('Report about stock withdrawal');
 
   $::form->get_lists('warehouses' => { 'key'    => 'WAREHOUSES',
                                        'bins'   => 'BINS', });
@@ -94,7 +94,6 @@ sub action_usage {
   my %myconfig = %main::myconfig;
   my $locale   = $main::locale;
 
-  $form->{title}   = t8('UsageE');
   $form->{report_generator_output_format} = 'HTML' if !$form->{report_generator_output_format};
 
   my $report = SL::ReportGenerator->new(\%myconfig, $form);
@@ -166,7 +165,7 @@ sub action_usage {
   $report->set_sort_indicator($form->{sort}, $form->{order});
   $report->set_options('output_format'        => 'HTML',
                        'controller_class'     => 'Inventory',
-                       'title'                => $form->{title},
+                       #'title'                => $form->{title},
 #                      'html_template'        => 'inventory/usage_report',
                        'attachment_basename'  => strftime($locale->text('warehouse_usage_list') . '_%Y%m%d', localtime time));
   $report->set_options_from_form;
@@ -309,6 +308,8 @@ sub action_usage {
       push @andfilter , ( 't2.partstypes_id' => $form->{partstypes_id} );
       $searchparams{partstypes_id} = $form->{partstypes_id};
   }
+
+  $report->set_options(title => t8('Report about stock withdrawal #1 - #2', $start->to_kivitendo, $end->to_kivitendo));
 
   my @filter = (and => [ @andfilter ] );
 
