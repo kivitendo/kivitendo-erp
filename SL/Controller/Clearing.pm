@@ -295,11 +295,17 @@ SL::Controller::Clearing - User interface for clearing bookings on a chart
 
 =head1 OVERVIEW
 
-The form (C<action_form>) shows a filter for the chart and the period. The
-bookings are loaded by C<action_list>, which renders the table and inserts
-it into the page via L<SL::ClientJS>. Selecting, filtering and summing up
-bookings in the table is done by C<js/kivi.Clearing.js> without a round
-trip to the server. See L<SL::Clearing> for the business logic.
+The page (C<action_form>) shows a filter for the chart, the period, project
+and department, and the options for selecting bookings. The bookings are
+loaded by C<action_list>, which renders the table and inserts it into the
+page via L<SL::ClientJS>. Selecting, filtering, sorting and summing up
+bookings in the table is done by F<public/js/kivi.Clearing.js> without a
+round trip to the server. Clearing and undoing a clearing are separate AJAX
+actions. See L<SL::Clearing> for the business logic and the database
+triggers, and the user documentation (chapter "Ausziffern von Buchungen")
+for the user's view.
+
+All actions require the right C<general_ledger>.
 
 =head1 ACTIONS
 
@@ -307,33 +313,99 @@ trip to the server. See L<SL::Clearing> for the business logic.
 
 =item C<form>
 
-Renders the page. Accepts C<accno> or C<chart_id> and C<fromdate>,
-C<todate>, so the chart's list of transactions (C<ca.pl>) can link to it.
+Renders the page. The chart may be given as C<accno> (used by the link in
+the chart's list of transactions, F<bin/mozilla/ca.pl>), C<chart_id> or
+C<filter.chart_id>; the other filters as C<fromdate>, C<todate>,
+C<project_id>, C<department_id> or as C<filter.*>. If a chart is given, the
+list is loaded as soon as the page is shown.
+
+If the chart isn't enabled for clearing, a hint with a link to the chart's
+settings is rendered instead. An invalid date is reported as a flash message,
+and the list isn't loaded automatically.
 
 =item C<list>
 
-Renders the bookings of the chart according to C<filter.*> into
-C<#clearing_list>. At most C<limit> (1500) bookings are loaded; a warning is shown
+Renders the bookings of the chart according to these parameters into
+C<#clearing_list> and calls C<kivi.Clearing.init_list>:
+
+=over 2
+
+=item * C<filter.chart_id> (or C<accno>, C<chart_id>) - required
+
+=item * C<filter.fromdate>, C<filter.todate> - optional, in the user's date
+format
+
+=item * C<filter.project_id>, C<filter.department_id> - optional
+
+=item * C<filter.load_cleared> - also show cleared bookings
+
+=back
+
+Error flash messages, with an emptied list, are returned if no chart is
+given, the chart isn't enabled for clearing or a date is invalid (e.g.
+C<31.02.2026> or text that isn't a date).
+
+At most L</limit> bookings are loaded, the oldest first. A warning is shown
 if there are more.
 
 =item C<create_cleared_group>
 
-Clears the bookings given as C<acc_trans_ids[]> and marks them as cleared
-in the table.
+Clears the bookings given as C<acc_trans_ids[]> (non-numeric values are
+ignored) and calls C<kivi.Clearing.mark_cleared> with the id of the new
+group and the ids of the bookings. If L<SL::Clearing/create_cleared_group>
+dies (e.g. the sum isn't 0 or a booking has been cleared meanwhile), an
+error flash message is shown and the reason is written to the log.
 
 =item C<show_cleared_group>
 
-Renders the content of the dialog showing a cleared group
-(C<cleared_group_id>).
+Renders the content of the dialog showing the cleared group
+C<cleared_group_id>: when and by whom it was cleared, its bookings and
+their sums.
 
 =item C<remove_cleared_group>
 
-Undoes the clearing of the group C<cleared_group_id>.
+Undoes the clearing of the group C<cleared_group_id>, closes the dialog and
+calls C<kivi.Clearing.mark_uncleared>.
 
 =back
+
+C<show_cleared_group> and C<remove_cleared_group> die if the group doesn't
+exist anymore (e.g. because it was dissolved by a trigger) or if clearing
+has been disabled for one of its charts meanwhile.
+
+=head1 FUNCTIONS
+
+=over 4
+
+=item C<limit>
+
+The maximum number of bookings in the list, 1500.
+
+=item C<invalid_dates>
+
+Array ref of the date filter values that couldn't be parsed by
+L</parse_filter>.
+
+=item C<parse_filter>
+
+Reads the chart and the filters from C<$::form> into the controller. Dates
+that can't be parsed are collected in L</invalid_dates> instead of dying.
+
+=back
+
+=head1 BUGS
+
+The bookings of the year-end closing (C<ob_transaction>,
+C<cb_transaction>) are listed like all other bookings.
+
+Links to invoices always lead to the classic invoice forms
+(F<is.pl>/F<ir.pl>).
 
 =head1 AUTHOR
 
 G. Richardson E<lt>grichardson@kivitec.deE<gt>
+
+Max Wessendorf E<lt>m.wessendorf@ukd.deE<gt> (rewrite of the user
+interface)
 
 =cut

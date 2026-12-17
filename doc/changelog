@@ -36,8 +36,8 @@ Mittelgroße neue Features:
 - Neues Fibu-Feature Ausziffern - damit kann man Buchungen auf temporären
   Zwischenkonten (deren Saldo 0 ergeben soll, z.B. Durchlaufende Posten)
   gruppieren und "abhaken". Nützlich um Buchungen auf Zwischenkonten zu finden,
-  die nicht aufgehen / nicht korrigiert wurden. Dieses Feature hat nicht
-  unbedingt mit Zahlungen/offenen Posten zu tun.
+  die nicht aufgehen / nicht korrigiert wurden. Beschreibung in der
+  Dokumentation im Kapitel "Ausziffern von Buchungen".
 
 Kleinere neue Features und Detailverbesserungen:
 

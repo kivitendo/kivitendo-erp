@@ -149,7 +149,8 @@ types.
 
 Type is usually a filter for link: C<AR,AR_paid>
 
-Type can also be a specially defined type: C<guv>, C<balance>, C<bank>
+Type can also be a specially defined type: C<guv>, C<balance>, C<bank>,
+C<clearing> (charts enabled for clearing)
 
 See the type filter in SL::DB::Manager::Chart.
 

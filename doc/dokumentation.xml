@@ -4958,91 +4958,280 @@ insettings.tex</programlisting>
     <sect1 id="features.clearing" xreflabel="Ausziffern">
       <title>Ausziffern von Buchungen</title>
 
-      <para>Auf Konten wie »Durchlaufende Posten« oder »Geldtransit«
-      sollen sich die Buchungen mit der Zeit zu 0 ausgleichen. Beim
-      Ausziffern werden Buchungen eines solchen Kontos, deren Beträge in
-      Summe 0 ergeben, zu einer Gruppe zusammengefasst und als erledigt
-      markiert. So lassen sich die Buchungen schnell finden, zu denen
-      noch keine Gegenbuchung existiert.</para>
+      <para>Auf manchen Konten sollen sich die Buchungen mit der Zeit zu 0
+      ausgleichen, zum Beispiel auf »Geldtransit« oder »Durchlaufende
+      Posten«. Beim Ausziffern werden Buchungen eines solchen Kontos, deren
+      Beträge in Summe 0 ergeben, zu einer Ausziffergruppe zusammengefasst
+      und damit als erledigt markiert. Übrig bleiben die Buchungen, zu
+      denen noch keine Gegenbuchung existiert. So sieht man auf einen Blick,
+      was auf dem Konto noch offen ist und woraus sich der Saldo
+      zusammensetzt.</para>
+
+      <sect2 id="features.clearing.zweck">
+        <title>Wozu Ausziffern?</title>
+
+        <para>Typische Konten zum Ausziffern sind:</para>
+
+        <itemizedlist>
+          <listitem>
+            <para><emphasis>Geldtransit</emphasis>: Kartenzahlungen werden
+            am Verkaufstag auf Geldtransit gebucht. Einige Tage später
+            schreibt der Zahlungsdienstleister den Betrag gut, und die
+            Gutschrift auf dem Bankkonto wird gegen Geldtransit gebucht.
+            Die Zahlung vom Verkaufstag und die Gutschrift gleichen sich
+            aus und werden zusammen ausgeziffert. Fasst eine Gutschrift
+            mehrere Tage zusammen, gehören alle diese Zahlungen und die
+            Gutschrift in eine Gruppe.</para>
+          </listitem>
+
+          <listitem>
+            <para><emphasis>Umbuchungen zwischen Bankkonten</emphasis>:
+            Die Abbuchung vom einen und die Gutschrift auf dem anderen
+            Konto werden über Geldtransit gebucht und ausgeziffert, sobald
+            beide Seiten gebucht sind.</para>
+          </listitem>
+
+          <listitem>
+            <para><emphasis>Durchlaufende Posten</emphasis>: Beträge, die
+            im Namen Dritter eingenommen und weitergeleitet werden, zum
+            Beispiel Gebühren oder Spenden.</para>
+          </listitem>
+
+          <listitem>
+            <para><emphasis>Lohn- und Verrechnungskonten</emphasis>: Die
+            gebuchten Verbindlichkeiten aus der Lohnabrechnung werden gegen
+            die Zahlungen ausgeziffert, ebenso Verrechnungen zwischen
+            Kunden, Lieferanten oder Gesellschaften.</para>
+          </listitem>
+        </itemizedlist>
+
+        <para>Das Ausziffern ersetzt nicht den Kontenabgleich mit der Bank
+        unter <emphasis>Zahlungsverkehr</emphasis>. Der Kontenabgleich vergleicht die
+        Buchungen eines Bankkontos mit dem Kontoauszug. Beim Ausziffern
+        werden die Buchungen eines Kontos gegeneinander ausgeglichen. Beides
+        lässt sich unabhängig voneinander nutzen.</para>
+      </sect2>
 
       <sect2 id="features.clearing.einrichtung">
         <title>Einrichtung</title>
-        <para>Das Ausziffern muss für jedes Konto einzeln aktiviert
-        werden. Dazu wird in den Kontenstammdaten die Option
-        »Ausziffern« gesetzt. Nur diese Konten stehen in der Maske zum
-        Ausziffern zur Auswahl. Für die Maske wird das Recht für die
-        Dialogbuchungen (Finanzbuchhaltung) benötigt.</para>
+
+        <para>Das Ausziffern wird für jedes Konto einzeln eingeschaltet:
+        unter <emphasis>System → Kontenübersicht → Konten anzeigen</emphasis>
+        das Konto öffnen und die Option »Ausziffern« setzen. Nur Konten mit
+        dieser Option stehen in der Maske zur Auswahl.</para>
+
+        <para>Für die Maske braucht der Benutzer das Recht »Offene
+        Forderungen/Verbindlichkeiten &amp; Buchungsjournal« aus der Gruppe
+        »Finanzbuchhaltung und Zahlungsverkehr« (intern
+        <literal>general_ledger</literal>). Wer dieses Recht hat, kann
+        Buchungen ausziffern und Auszifferungen aufheben.</para>
+
+        <para>Wird die Option »Ausziffern« an einem Konto wieder
+        ausgeschaltet, bleiben die vorhandenen Ausziffergruppen gespeichert.
+        Sie lassen sich dann aber weder ansehen noch aufheben, und die
+        Spalte »Ausgeziffert« fehlt in der Buchungsliste. Nach dem erneuten
+        Einschalten ist alles wieder wie zuvor.</para>
       </sect2>
 
       <sect2 id="features.clearing.maske">
         <title>Buchungen ausziffern</title>
-        <para>Die Maske findet sich unter <emphasis>Finanzbuchhaltung →
-        Ausziffern</emphasis>. Außerdem führt in der Buchungsliste eines
-        für das Ausziffern aktivierten Kontos ein Link im Spaltenkopf
-        »Ausgeziffert« dorthin. Die Buchungsliste zeigt in dieser
-        Spalte an, welche Buchungen bereits ausgeziffert sind.</para>
 
-        <para>Nach Auswahl des Kontos werden die noch nicht
-        ausgezifferten Buchungen angezeigt, optional eingeschränkt auf
-        einen Zeitraum, ein Projekt oder eine Abteilung. Mit »Ausgezifferte
-        Buchungen laden« werden auch die bereits ausgezifferten Buchungen
-        angezeigt. Es werden höchstens 1500 Buchungen geladen.</para>
+        <orderedlist>
+          <listitem>
+            <para>Die Maske unter <emphasis>Finanzbuchhaltung →
+            Ausziffern</emphasis> öffnen. Alternativ führt in der
+            Buchungsliste eines Kontos mit Ausziffern der Link im
+            Spaltenkopf »Ausgeziffert« direkt zur Maske, mit dem Konto und
+            dem Zeitraum der Buchungsliste.</para>
+          </listitem>
 
-        <para>Buchungen werden per Klick auf die Zeile oder die
-        Checkbox ausgewählt. Die Summen für alle, die angezeigten und die
-        ausgewählten Buchungen werden laufend aktualisiert. Ergeben die
-        ausgewählten Buchungen in Summe 0, können sie mit »Buchungen
-        ausziffern« oder der Eingabetaste ausgeziffert werden. Die
-        Escape-Taste hebt die Auswahl auf.</para>
+          <listitem>
+            <para>Das Buchungskonto auswählen. Die Liste lädt sofort und
+            zeigt die noch nicht ausgezifferten Buchungen des Kontos.</para>
+          </listitem>
 
-        <para>Zum Suchen passender Buchungen stehen folgende Hilfen zur
-        Verfügung:
+          <listitem>
+            <para>Bei Bedarf den Filter einschränken und mit »Erneuern«
+            neu laden: Buchungsdatum von/bis, Projekt (das Projekt der
+            Buchung oder des Belegs) und Abteilung (die des Belegs). Mit
+            »Ausgezifferte Buchungen laden« erscheinen auch die bereits
+            ausgezifferten Buchungen. Ein ungültiges Datum, etwa der
+            31.02., meldet die Maske; die Liste wird dann nicht
+            geladen.</para>
+          </listitem>
+
+          <listitem>
+            <para>Die Buchungen auswählen, die zusammengehören: per Klick
+            auf die Zeile oder die Checkbox. Ein erneuter Klick hebt die
+            Auswahl wieder auf.</para>
+          </listitem>
+
+          <listitem>
+            <para>Ergeben mindestens zwei ausgewählte Buchungen in Summe 0,
+            wird der Knopf »Buchungen ausziffern« aktiv. Ein Klick darauf
+            oder die Eingabetaste ziffert die Buchungen aus.</para>
+          </listitem>
+        </orderedlist>
+
+        <para>Ausgezifferte Buchungen verschwinden danach aus der Liste.
+        Ist »Ausgezifferte Buchungen laden« gesetzt, bleiben sie stehen
+        und tragen ein Häkchen in der Spalte »Ausgeziffert«.</para>
+
+        <para>Die Liste zeigt je Buchung das Buchungsdatum, die Referenz
+        (Belegnummer oder Referenz der Dialogbuchung, als Link auf den
+        Beleg), den Betrag im Soll oder Haben, die Gegenkonten (die Konten
+        der anderen Seite desselben Belegs), den Bearbeiter, das Projekt
+        und ob die Buchung ausgeziffert ist. Ein Klick auf einen
+        Spaltenkopf sortiert die Liste, ein zweiter Klick kehrt die
+        Reihenfolge um. Soll und Haben sortieren beide nach dem Betrag
+        ohne Vorzeichen.</para>
+
+        <para>Unter der Liste stehen drei Summenzeilen mit Anzahl, Soll,
+        Haben und Saldo: für alle geladenen Buchungen, für die gerade
+        angezeigten Buchungen und für die ausgewählten Buchungen. Die
+        Zeile der ausgewählten Buchungen zeigt, wie weit die Auswahl noch
+        von 0 entfernt ist.</para>
+
+        <para>Es werden höchstens 1500 Buchungen geladen, und zwar die
+        ältesten nach Buchungsdatum. Gibt es mehr, erscheint ein Hinweis.
+        Dann den Zeitraum oder die anderen Filter einschränken, damit
+        auch die neueren Buchungen erscheinen.</para>
+      </sect2>
+
+      <sect2 id="features.clearing.hilfen">
+        <title>Hilfen in der Maske</title>
+
+        <para><emphasis>Spaltenfilter</emphasis>: Die zweite Kopfzeile der
+        Liste enthält Filter für Buchungsdatum, Referenz, Betrag,
+        Gegenkonten, Bearbeiter und Projekt. Sie wirken sofort auf die
+        geladene Liste, ohne neu zu laden. Bei Referenz, Gegenkonten,
+        Bearbeiter und Projekt reicht ein Teil des Textes, Groß- und
+        Kleinschreibung zählt nicht. Der Betragsfilter vergleicht den
+        Betrag ohne Vorzeichen, findet also Soll und Haben. Datum und
+        Betrag müssen genau passen, außer eine Toleranz ist gesetzt.</para>
+
+        <para><emphasis>Bei Auswahl einer Buchung nur Buchungen mit
+        passendem … anzeigen</emphasis>: Diese Optionen blenden nach jeder
+        Auswahl alle Buchungen aus, die nicht zur zuletzt gewählten Buchung
+        passen. Ausgewählte Buchungen bleiben immer sichtbar.</para>
+
         <itemizedlist>
           <listitem>
-            <para>Spaltenfilter für Datum, Referenz, Betrag, Gegenkonten,
-            Bearbeiter und Projekt</para>
+            <para>»Gegenbetrag«: nur noch offene Buchungen auf der anderen
+            Seite (Soll statt Haben oder umgekehrt), deren Betrag den Saldo
+            der bisherigen Auswahl genau ausgleicht. Ist der Saldo der
+            Auswahl schon 0, wird keine weitere Buchung angezeigt.</para>
           </listitem>
+
           <listitem>
-            <para>Optionen, mit denen nach Auswahl einer Buchung nur noch
-            Buchungen mit passendem Gegenbetrag, Datum, Referenz, Projekt
-            oder Bearbeiter angezeigt werden. Der Gegenbetrag ist der
-            Betrag, der den Saldo der aktuellen Auswahl ausgleicht.</para>
+            <para>»Datum«: nur Buchungen mit demselben Buchungsdatum wie
+            die zuletzt gewählte Buchung.</para>
           </listitem>
+
           <listitem>
-            <para>Toleranzen für Betrag (in Prozent) und Datum (in
-            Tagen), die für die Spaltenfilter und die Optionen gelten</para>
-          </listitem>
-          <listitem>
-            <para>Automatisches Ausziffern, sobald die ausgewählten
-            Buchungen in Summe 0 ergeben</para>
+            <para>»Referenz«, »Projekt«, »Bearbeiter«: nur Buchungen mit
+            genau demselben Wert wie die zuletzt gewählte Buchung.</para>
           </listitem>
         </itemizedlist>
-        </para>
 
-        <para>Ein Klick auf das Häkchen einer ausgezifferten Buchung
-        zeigt die Ausziffergruppe mit Datum und Bearbeiter an. Dort kann
-        die Auszifferung wieder aufgehoben werden.</para>
+        <para><emphasis>Toleranz</emphasis>: Mit »Betrag ± %« und »Datum ±
+        Tage« passen auch Beträge und Daten in der Nähe. Die Toleranzen
+        gelten sowohl für die Spaltenfilter als auch für die Optionen
+        »Gegenbetrag« und »Datum«. Beispiel: Mit »Gegenbetrag«, »Datum« und einer
+        Datumstoleranz von 2 Tagen findet man zur Kartenzahlung vom Montag
+        die Gutschrift über denselben Betrag vom Mittwoch.</para>
+
+        <para><emphasis>Automatisch ausziffern</emphasis>: Ist diese Option
+        gesetzt, werden die ausgewählten Buchungen ausgeziffert, sobald es
+        mindestens zwei sind und sie in Summe 0 ergeben, ohne Klick auf
+        »Buchungen ausziffern«. »Alle angezeigten Buchungen auswählen«
+        ziffert nie automatisch aus, hier muss die Auswahl immer mit dem
+        Knopf bestätigt werden.</para>
+
+        <para>Die Optionen und Toleranzen gelten nur, solange die Maske
+        geöffnet ist, und werden nicht gespeichert.</para>
+
+        <para><emphasis>Auswahl</emphasis>: Das Menü »Auswahl« in der
+        Aktionsleiste enthält »Alle angezeigten Buchungen auswählen«,
+        »Auswahl aufheben« und »Spaltenfilter zurücksetzen«. Die Checkbox
+        im Kopf der Liste wählt ebenfalls alle angezeigten Buchungen aus
+        bzw. hebt die Auswahl auf.</para>
+
+        <para><emphasis>Tastatur</emphasis>: Die Eingabetaste ziffert die
+        Auswahl aus, wenn sie in Summe 0 ergibt. Die Escape-Taste hebt die
+        Auswahl auf. Beides wirkt nur, wenn kein Eingabefeld und keine
+        Checkbox den Fokus hat. Die Checkboxen der Zeilen lassen sich mit
+        der Tabulatortaste erreichen und mit der Leertaste umschalten.</para>
+      </sect2>
+
+      <sect2 id="features.clearing.gruppen">
+        <title>Ausziffergruppen ansehen und aufheben</title>
+
+        <para>Ein Klick auf das Häkchen in der Spalte »Ausgeziffert« öffnet
+        die Ausziffergruppe. Sie zeigt, wann und von wem die Buchungen
+        ausgeziffert wurden, und alle Buchungen der Gruppe mit ihrer Summe.
+        Mit »Auszifferung aufheben« und einer Rückfrage wird die Gruppe
+        gelöscht. Ihre Buchungen sind danach wieder offen. Die Buchungen
+        selbst bleiben dabei unverändert.</para>
+
+        <para>Die Buchungsliste eines Kontos (<emphasis>Berichte →
+        Kontenübersicht</emphasis>, dann das Konto wählen) zeigt bei Konten
+        mit Ausziffern die zusätzliche Spalte »Ausgeziffert«. Ein Häkchen
+        markiert die ausgezifferten Buchungen. Der Spaltenkopf ist ein Link
+        auf die Maske zum Ausziffern.</para>
       </sect2>
 
       <sect2 id="features.clearing.aenderungen">
         <title>Änderungen an ausgezifferten Buchungen</title>
-        <para>Dialogbuchungen mit ausgezifferten Buchungen können nicht
-        storniert oder gelöscht werden, solange die Auszifferung nicht
-        aufgehoben wurde.</para>
+
+        <para>Dialogbuchungen mit ausgezifferten Buchungen lassen sich nicht
+        erneut buchen, stornieren oder löschen, solange die Auszifferung
+        nicht aufgehoben wurde. Die Aktionsleiste der Dialogbuchung nennt
+        dann den Grund.</para>
 
         <para>Wird eine ausgezifferte Buchung auf anderem Weg gelöscht
         oder ihr Betrag bzw. Konto geändert, dann wird die gesamte
         Ausziffergruppe automatisch aufgelöst. Die betroffenen Buchungen
-        erscheinen danach wieder als offen. Das passiert, wenn eine
-        Debitoren- oder Kreditorenbuchung oder eine Rechnung erneut
-        gebucht oder gelöscht wird, wenn ihre Zahlungen erneut gebucht
-        werden oder wenn die Zuordnung einer Bankbuchung rückgängig
-        gemacht wird.</para>
+        erscheinen danach wieder als offen und müssen neu ausgeziffert
+        werden. Das passiert in diesen Fällen:</para>
+
+        <itemizedlist>
+          <listitem>
+            <para>Eine Debitoren- oder Kreditorenbuchung oder eine Rechnung
+            wird erneut gebucht oder gelöscht.</para>
+          </listitem>
+
+          <listitem>
+            <para>Die Zahlungen einer Debitoren- oder Kreditorenbuchung oder
+            einer Rechnung werden erneut gebucht (»Zahlung buchen«). Dabei
+            werden alle Zahlungsbuchungen des Belegs neu angelegt, also
+            auch die Gruppen unveränderter Zahlungen aufgelöst.</para>
+          </listitem>
+
+          <listitem>
+            <para>Die Zuordnung einer Bankbuchung wird rückgängig gemacht.
+            Dabei werden die Buchungen gelöscht, die die Zuordnung angelegt
+            hat.</para>
+          </listitem>
+        </itemizedlist>
 
         <para>Ein Storno löst keine Ausziffergruppe auf. Die stornierten
         Buchungen bleiben unverändert, das Storno erzeugt neue Buchungen
         mit umgekehrtem Vorzeichen. Diese erscheinen als offen und müssen
-        eigens ausgeziffert werden.</para>
+        eigens ausgeziffert werden, zum Beispiel zusammen mit der
+        stornierten Buchung, solange diese noch offen ist.</para>
+
+        <para>Ändert sich an einer Buchung etwas anderes als Betrag oder
+        Konto, etwa der Buchungstext oder das Projekt, ohne dass der Beleg
+        erneut gebucht wird, bleibt die Ausziffergruppe bestehen.</para>
+
+        <para>Die Buchungen des Jahresabschlusses (SB- und EB-Buchungen)
+        erscheinen ebenfalls in der Liste. Hat das Konto zum Jahresende
+        einen Saldo, gleichen sich die SB-Buchung des alten und die
+        EB-Buchung des neuen Jahres aus und lassen sich zusammen
+        ausziffern. Die offenen Buchungen aus dem alten Jahr werden davon
+        unabhängig gegen die passenden Buchungen des neuen Jahres
+        ausgeziffert.</para>
       </sect2>
     </sect1>
 

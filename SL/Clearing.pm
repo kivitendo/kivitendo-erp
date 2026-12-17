@@ -256,24 +256,44 @@ Creates a new cleared group for the C<acc_trans> entries given as an array
 ref of C<acc_trans_id>s. The current employee is saved as the one who
 cleared the bookings.
 
-Dies unless there are at least two bookings, their amounts add up to 0,
-they all belong to the same chart, that chart is enabled for clearing and
-none of the bookings has been cleared yet.
+All checks and inserts run in one transaction, so either all bookings are
+cleared or none. The function dies with one of these messages:
+
+=over 2
+
+=item * C<need at least 2 acc_trans entries> - fewer than two ids were given
+
+=item * C<clearing error: no acc_trans selected>,
+C<clearing error: need to select more than one transaction> - fewer than
+two of the ids exist
+
+=item * C<clearing error: sum isn't 0>
+
+=item * C<clearing error: some bookings have already been cleared>
+
+=item * C<clearing error: all bookings must be for the same chart>
+
+=item * C<clearing error: can only clear bookings for charts that are
+configured for clearing>
+
+=back
+
+The database layer may add a prefix to these messages. Nothing is saved
+if the function dies.
 
 Returns the new L<SL::DB::ClearedGroup> object.
 
 =item C<remove_cleared_group $cleared_group_id>
 
 Deletes the cleared group and thereby undoes the clearing of all of its
-bookings.
+bookings. The bookings themselves aren't changed. Returns 1, dies if the
+group couldn't be deleted.
 
 =item C<load_chart_transactions \%params>
 
 Returns an array ref of hash refs with the bookings of a chart or of a
-cleared group, ordered by transaction date. Each entry contains the
-booking's amount, debit/credit, transdate, reference, record type
-(C<gl>, C<ar>, C<ap>), whether it is an invoice, employee, project, the
-cleared group (if any) and the account numbers of the contra charts.
+cleared group, ordered by C<transdate> and C<acc_trans_id>, i.e. the oldest
+first.
 
 Parameters:
 
@@ -282,16 +302,54 @@ Parameters:
 =item * C<chart_id> - the chart whose bookings are loaded
 
 =item * C<cleared_group_id> - instead of C<chart_id>: all bookings of this
-cleared group, regardless of the other parameters
+cleared group, regardless of the other parameters and without a limit
 
-=item * C<fromdate>, C<todate> - optional L<DateTime> objects
+=item * C<fromdate>, C<todate> - optional L<DateTime> objects; other values
+are ignored
 
-=item * C<project_id>, C<department_id> - optional filters
+=item * C<project_id> - optional, compared with the booking's project or
+else the record's global project
+
+=item * C<department_id> - optional, compared with the record's department
 
 =item * C<load_cleared> - also return bookings that have already been
 cleared. Only uncleared bookings are returned by default.
 
-=item * C<limit> - maximum number of bookings, defaults to 1500
+=item * C<limit> - maximum number of bookings, defaults to 1500. If there
+are more, the newest ones are left out.
+
+=back
+
+Dies if neither C<chart_id> nor C<cleared_group_id> is given.
+
+Each entry contains:
+
+=over 2
+
+=item * C<acc_trans_id>, C<trans_id>, C<itime>, C<transdate>
+
+=item * C<amount> - as stored in C<acc_trans>: negative for debit,
+positive for credit
+
+=item * C<debit>, C<credit> - the amount as a positive number in the
+matching column, the other one is C<undef>
+
+=item * C<accno>, C<description> - of the chart
+
+=item * C<record_type> - C<gl>, C<ar> or C<ap>; C<invoice> - true for
+invoices (as opposed to AR/AP transactions)
+
+=item * C<reference> - the general ledger transaction's reference or the
+invoice number
+
+=item * C<employee>, C<employee_id> - the record's employee
+
+=item * C<project_id>, C<projectnumber>, C<projectdescription>
+
+=item * C<cleared>, C<cleared_group_id>
+
+=item * C<gegen_chart_accnos> - comma separated account numbers of the
+other bookings of the same record with the opposite sign (contra charts)
 
 =back
 
@@ -340,6 +398,14 @@ without posting the record again
 General ledger transactions with cleared bookings can't be posted again,
 cancelled or deleted in the general ledger form until the clearing has been
 undone.
+
+=head1 BUGS
+
+The bookings of the year-end closing (C<ob_transaction>,
+C<cb_transaction>) are returned like all other bookings.
+
+If a record books the same contra chart more than once, its account number
+appears more than once in C<gegen_chart_accnos>.
 
 =head1 AUTHOR
 

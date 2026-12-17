@@ -5,6 +5,26 @@ namespace('kivi.Clearing', function(ns) {
   // Each row carries the raw values needed here as data attributes. This
   // module only shows/hides rows, keeps track of the selection and sums up
   // amounts; clearing and undoing is done by the controller.
+  //
+  // Public functions:
+  //
+  //   called from the page and the action bar:
+  //     load_list()               load the bookings according to the filter
+  //     create_cleared_group()    clear the selected bookings if they add up to 0
+  //     select_all_visible()      select all shown bookings (never clears automatically)
+  //     deselect_all()            reset the selection
+  //     reset_column_filters()    empty the filters in the table header
+  //     show_cleared_group(id)    show a cleared group in a dialog
+  //     remove_cleared_group(id)  undo a clearing after confirmation
+  //
+  //   called by the controller (SL::Controller::Clearing):
+  //     init_list()                    after the list has been rendered
+  //     mark_cleared(group_id, ids)    after bookings have been cleared
+  //     mark_uncleared(group_id)       after a clearing has been undone
+  //
+  //   used internally, but callable for other modules:
+  //     apply_filters(), update_sums(), selection_changed($row),
+  //     toggle_row($row), sort_by(key), init()
 
   var anchor;            // row selected last, used by the matching filters
   var sort_state = {};
