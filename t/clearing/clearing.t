@@ -13,8 +13,9 @@ use SL::DB::ClearedGroup;
 
 use SL::DBUtils qw(selectall_hashref_query selectall_array_query);
 use SL::Clearing;
-
-use Data::Dumper;
+use SL::Controller::Clearing;
+use SL::Helper::Flash;
+use SL::Locale::String qw(t8);
 
 Support::TestSetup::login();
 
@@ -35,8 +36,6 @@ foreach my $chart (@clearing_charts) {
 my $tax_0 = SL::DB::Manager::Tax->find_by(taxkey => 0, rate => 0.00);
 
 my $dbh = SL::DB->client->dbh;
-
-my $start_date = DateTime->today_local->subtract(days => 20);
 
 my $expected_cleared_entries = 0;
 
@@ -179,10 +178,162 @@ is(scalar(grep { $_->{cleared} } @$group_bookings), 2, 'load_chart_transactions:
 $group_bookings = SL::Clearing::load_chart_transactions({ cleared_group_id => $cg_load->id, chart_id => $bank->id, fromdate => DateTime->new(year => 1990, month => 1, day => 1), todate => DateTime->new(year => 1990, month => 1, day => 2) });
 is(scalar @$group_bookings, 2, 'load_chart_transactions: cleared_group_id ignores the other filters');
 
+#
+# controller: list
+#
+
+clear_up_bookings();
+
+quick_gl($durchlaufende_posten, 100, $bank,                 100, "ctrl 1", $day->clone);
+quick_gl($cash,                 100, $durchlaufende_posten, 100, "ctrl 1", $day->clone->add(days => 1));
+quick_gl($durchlaufende_posten,  30, $bank,                  30, "ctrl 2", $day->clone->add(days => 2));
+
+my ($controller, $output, $error) = run_action('action_list');
+is_deeply(flashes($controller), [ [ 'error', text_of('No chart selected') ] ], 'list: error without a chart');
+ok(has_action($controller, 'html', '#clearing_list', ''), 'list: the old list is removed without a chart');
+
+($controller) = run_action('action_list', filter => { chart_id => $cash->id });
+is_deeply(flashes($controller), [ [ 'error', text_of('Clearing is not enabled for this chart.') ] ], 'list: error for a chart not enabled for clearing');
+
+# 31 February in the user's date format
+my $impossible_date = DateTime->new(year => 2025, month => 2, day => 28)->to_kivitendo =~ s/28/31/r;
+($controller, $output, $error) = run_action('action_list', filter => { chart_id => $durchlaufende_posten->id, fromdate => $impossible_date });
+ok(!$error, 'list: an impossible date does not die');
+is_deeply(flashes($controller), [ [ 'error', text_of('The date #1 is invalid.', $impossible_date) ] ], 'list: error for an impossible date');
+ok(has_action($controller, 'html', '#clearing_list', ''), 'list: no bookings for an impossible date');
+
+($controller) = run_action('action_list', filter => { chart_id => $durchlaufende_posten->id, todate => '<b>no date</b>' });
+is_deeply(flashes($controller), [ [ 'error', text_of('The date #1 is invalid.', '&lt;b&gt;no date&lt;/b&gt;') ] ], 'list: text that is no date is reported and escaped');
+
+($controller) = run_action('action_list', filter => { chart_id => $durchlaufende_posten->id });
+is_deeply(flashes($controller), [], 'list: no flash for a valid filter');
+is(listed_rows($controller), 3, 'list: all uncleared bookings are listed');
+ok(has_action($controller, 'run', 'kivi.Clearing.init_list'), 'list: the list is initialized in the browser');
+
+($controller) = run_action('action_list', filter => { chart_id => $durchlaufende_posten->id, fromdate => $day->clone->add(days => 1)->to_kivitendo });
+is(listed_rows($controller), 2, 'list: fromdate');
+
+($controller) = run_action('action_list', setup => sub { $_[0]->limit(2) }, filter => { chart_id => $durchlaufende_posten->id });
+is(listed_rows($controller), 2, 'list: no more bookings than the limit');
+is_deeply(flashes($controller), [ [ 'warning', text_of('Only the first #1 bookings are shown. Please narrow down the filter.', 2) ] ], 'list: warning if the limit is exceeded');
+
+#
+# controller: create_cleared_group
+#
+
+my @ctrl_1 = acc_trans_ids_for($durchlaufende_posten, "ctrl 1");
+my @ctrl_2 = acc_trans_ids_for($durchlaufende_posten, "ctrl 2");
+
+($controller) = run_action('action_create_cleared_group', acc_trans_ids => [ @ctrl_1, @ctrl_2 ]);
+is_deeply(flashes($controller), [ [ 'error', text_of('The bookings could not be cleared.') ] ], 'create: error if the sum is not 0');
+is(SL::DB::Manager::ClearedGroup->get_all_count, 0, 'create: no cleared group if the sum is not 0');
+
+($controller) = run_action('action_create_cleared_group', acc_trans_ids => [ 'abc', $ctrl_1[0] ]);
+is_deeply(flashes($controller), [ [ 'error', text_of('The bookings could not be cleared.') ] ], 'create: invalid ids are ignored, a single booking is not cleared');
+
+($controller) = run_action('action_create_cleared_group', acc_trans_ids => \@ctrl_1);
+my $ctrl_group = SL::DB::Manager::ClearedGroup->get_first;
+ok($ctrl_group, 'create: cleared group created');
+is_deeply(flashes($controller), [ [ 'info', text_of('Cleared bookings') ] ], 'create: success message');
+my ($mark_cleared) = grep { $_->[0] eq 'run' && $_->[1] eq 'kivi.Clearing.mark_cleared' } @{ $controller->js->to_array };
+is_deeply($mark_cleared, [ 'run', 'kivi.Clearing.mark_cleared', $ctrl_group->id, \@ctrl_1 ], 'create: bookings are marked as cleared in the browser');
+
+($controller) = run_action('action_list', filter => { chart_id => $durchlaufende_posten->id });
+is(listed_rows($controller), 1, 'list: cleared bookings are hidden');
+($controller) = run_action('action_list', filter => { chart_id => $durchlaufende_posten->id, load_cleared => 1 });
+is(listed_rows($controller), 3, 'list: load_cleared also lists cleared bookings');
+
+#
+# controller: show_cleared_group and remove_cleared_group
+#
+
+($controller, $output) = run_action('action_show_cleared_group', cleared_group_id => $ctrl_group->id);
+like($output, qr/ctrl 1/, 'show: the bookings of the group are shown');
+
+(undef, undef, $error) = run_action('action_show_cleared_group', cleared_group_id => 999999999);
+like($error, qr/\Q${\ t8('The cleared group does not exist anymore.') }\E/, 'show: error for a group that does not exist');
+
+$durchlaufende_posten->clearing(0);
+$durchlaufende_posten->save(changes_only => 1);
+(undef, undef, $error) = run_action('action_remove_cleared_group', cleared_group_id => $ctrl_group->id);
+like($error, qr/invalid cleared group/, 'remove: not possible after clearing was disabled for the chart');
+is(SL::DB::Manager::ClearedGroup->get_all_count(where => [ id => $ctrl_group->id ]), 1, 'remove: the group is kept after clearing was disabled for the chart');
+$durchlaufende_posten->clearing(1);
+$durchlaufende_posten->save(changes_only => 1);
+
+($controller) = run_action('action_remove_cleared_group', cleared_group_id => $ctrl_group->id);
+is(SL::DB::Manager::ClearedGroup->get_all_count(where => [ id => $ctrl_group->id ]), 0, 'remove: the group is deleted');
+is_deeply(flashes($controller), [ [ 'info', text_of('Removed cleared group') ] ], 'remove: success message');
+ok(has_action($controller, 'run', 'kivi.Clearing.mark_uncleared', $ctrl_group->id), 'remove: bookings are marked as uncleared in the browser');
+
+#
+# controller: form
+#
+
+($controller, $output) = run_action('action_form', filter => { chart_id => $cash->id });
+like($output, qr/\Q${\ $cash->accno }\E/,                       'form: hint names the chart not enabled for clearing');
+like($output, qr/am\.pl\?[^"]*\baction=edit_account\b/,           'form: hint links to the chart');
+
+# the list is loaded on page load by this script, the form's onsubmit calls the same function
+my $auto_load = qr/\$\(function\(\) \{ kivi\.Clearing\.load_list\(\); \}\);/;
+
+($controller, $output, $error) = run_action('action_form', filter => { chart_id => $durchlaufende_posten->id, fromdate => $impossible_date });
+ok(!$error, 'form: an impossible date does not die');
+is_deeply([ map { [ $_->[0], "$_->[1]" ] } SL::Helper::Flash->flash_contents ], [ [ 'error', text_of('The date #1 is invalid.', $impossible_date) ] ], 'form: error for an impossible date');
+unlike($output, $auto_load, 'form: the list is not loaded automatically with an impossible date');
+
+($controller, $output) = run_action('action_form', filter => { chart_id => $durchlaufende_posten->id });
+like($output, $auto_load, 'form: the list is loaded automatically if a chart is given');
+
 done_testing;
 clear_up();
 
 1;
+
+# Calls a controller action like a request would, with a fresh $::form.
+# Returns the controller, the output and the error if the action died.
+sub run_action {
+  my ($action, %params) = @_;
+
+  my $setup = delete $params{setup};
+  $::form   = Support::TestSetup->create_new_form;
+  $::form->{$_} = $params{$_} for keys %params;
+
+  my $controller = SL::Controller::Clearing->new;
+  $setup->($controller) if $setup;
+
+  my $output = '';
+  open(my $fh, '>', \$output) or die;
+  binmode $fh, ':utf8';
+  my $old_fh = select $fh;
+  my $ok     = eval { $controller->$action; 1 };
+  my $error  = $ok ? undef : $@;
+  select $old_fh;
+  close $fh;
+
+  return ($controller, $output, $error);
+}
+
+# flash messages sent to the browser as [ type, message ]
+sub flashes {
+  my ($controller) = @_;
+  return [ map { [ $_->[1], "$_->[2]" ] } grep { $_->[0] eq 'flash' } @{ $controller->js->to_array } ];
+}
+
+sub has_action {
+  my ($controller, @wanted) = @_;
+  foreach my $action (@{ $controller->js->to_array }) {
+    my @strings = map { !defined($_) ? '' : ref($_) ? $_ : "$_" } @$action[0 .. $#wanted];
+    return 1 if join("\0", @strings) eq join("\0", @wanted);
+  }
+  return 0;
+}
+
+sub listed_rows {
+  my ($controller) = @_;
+  my ($html) = map { $_->[2] } grep { $_->[0] eq 'html' && $_->[1] eq '#clearing_list' } @{ $controller->js->to_array };
+  return scalar(() = ($html // '') =~ m/<tr class="listrow"/g);
+}
 
 sub clear_up_bookings {
   "SL::DB::Manager::${_}"->delete_all(all => 1) for qw( ClearedGroup AccTransaction GLTransaction);
@@ -223,72 +374,12 @@ sub quick_gl {
   )->post;
 }
 
-sub quick_gl_multi {
-  my ($chart_credit, $amount_credit, $chart_debit, $amount_debit, $reference) = @_;
-
-  my $gl_transaction = SL::DB::GLTransaction->new(
-    taxincluded => 1,
-    reference   => $reference,
-    description => '1',
-    transdate   => get_random_date(),
-  );
-
-  my $rand_diff = int(rand($amount_credit)*100)/100;
-  $rand_diff = 1 unless $rand_diff > 0;
-  # printf("credit = %s   debit = %s   rand_diff = %s\n", $amount_credit, $amount_debit, $rand_diff);
-  if ( rand(1) > 0.5 ) {
-    # several credit
-    $gl_transaction->add_chart_booking(
-      chart  => $chart_credit,
-      credit => $amount_credit-$rand_diff,
-      tax_id => $tax_0->id,
-    );
-
-    $gl_transaction->add_chart_booking(
-      chart  => $chart_credit,
-      credit => $rand_diff,
-      tax_id => $tax_0->id,
-    );
-
-    $gl_transaction->add_chart_booking(
-      chart  => $chart_debit,
-      debit  => $amount_debit,
-      tax_id => $tax_0->id,
-    );
-
-
-  } else {
-    # several debit
-    $gl_transaction->add_chart_booking(
-      chart  => $chart_credit,
-      credit => $amount_credit,
-      tax_id => $tax_0->id,
-    );
-    $gl_transaction->add_chart_booking(
-      chart  => $chart_debit,
-      debit  => $amount_debit-$rand_diff,
-      tax_id => $tax_0->id,
-    );
-    $gl_transaction->add_chart_booking(
-      chart  => $chart_debit,
-      debit  => $rand_diff,
-      tax_id => $tax_0->id,
-    );
-  }
-
-  $gl_transaction->post;
-}
-
 sub create_cleared_for_chart_and_reference {
   my ($chart, $reference) = @_;
 
   my @acc_trans_ids = acc_trans_ids_for($chart, $reference);
   my $cg = SL::Clearing::create_cleared_group(\@acc_trans_ids);
   ($cg, scalar @acc_trans_ids);  # return cleared_group and expected number of acc_trans_ids (for testing)
-}
-
-sub get_next_date {
-  return $start_date->add(days => 1);
 }
 
 sub get_random_date {
@@ -303,33 +394,7 @@ sub get_random_date {
   return DateTime->today_local->subtract( days => $max_subtract_days )->add( days => $rand );
 }
 
-sub create_rand_entries {
-  my $chart = shift;
-  my $i = shift // 40;
-
-  my $single_prob = 0.3;
-  my $mult_prob = 0.3;
-  # create lots of random entries
-  for my $i ( 1000 .. (1000+$i) ) {
-    my $amount = int(rand(99))+1 + (int(rand(99))+1)/100;
-
-    quick_gl($bank, $amount, $chart, $amount, $i);
-    my $rand = rand(1);
-    if ( $rand < 0.3 ) {
-      # most entries will be clearable
-      quick_gl($chart, $amount, $bank, $amount, $i);
-      if ( rand(1) > 0.6 ) {
-        # some of the entries will already be set as cleared
-        $expected_cleared_entries += create_cleared_for_chart_and_reference($chart, "$i");
-      }
-    } elsif ( $rand < ($single_prob + $mult_prob) ) {
-      quick_gl_multi($chart, $amount, $bank, $amount, $i);
-      if ( rand(1) > 0.6 ) {
-        # some of the entries will already be set as cleared
-        $expected_cleared_entries += create_cleared_for_chart_and_reference($chart, "$i");
-      }
-    } else {
-      # no matching booking
-    }
-  }
+# translated text as a plain string, for comparisons
+sub text_of {
+  return '' . t8(@_);
 }
