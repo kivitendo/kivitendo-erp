@@ -21,7 +21,7 @@ sub init_class {
 
 sub _hash_object {
   my ($o) = @_;
-  return join('--', map({ s/[\s,\.\-]//g; $_ } ($o->name, $o->street)));
+  return join('--', map({ s/[\s,\.\-]//g; $_ } ($o->customer_id, $o->name, $o->street)));
 }
 
 sub check_objects {
@@ -29,8 +29,8 @@ sub check_objects {
 
   $self->controller->track_progress(phase => 'building data', progress => 0);
 
-  my %existing_by_id_name_street = map { (_hash_object($_) => $_) } @{ $self->existing_objects };
-  my $methods                    = $self->controller->headers->{methods};
+  my %existing_by_customer_name_street = map { (_hash_object($_) => $_) } @{ $self->existing_objects };
+  my $methods                          = $self->controller->headers->{methods};
 
   my $i = 0;
   my $num_data = scalar @{ $self->controller->data };
@@ -44,10 +44,10 @@ sub check_objects {
 
     my $object   = $entry->{object};
     my $idx      = _hash_object($object);
-    my $existing = $existing_by_id_name_street{$idx};
+    my $existing = $existing_by_customer_name_street{$idx};
 
     if (!$existing) {
-      $existing_by_id_name_street{$idx} = $object;
+      $existing_by_customer_name_street{$idx} = $object;
     } else {
       $entry->{object_to_save} = $existing;
 
