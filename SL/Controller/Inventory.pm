@@ -385,6 +385,7 @@ sub action_usage {
       $self->{base_url} = $self->url_for(\%searchparams );
       #$main::lxdebug->message(LXDebug->DEBUG2(), "page=".$pages->{page}." url=".$self->{base_url});
 
+      $report->set_options('raw_top_info_text'    => $self->render('inventory/report_top',    { output => 0 }) );
       $report->set_options('raw_bottom_info_text' => $self->render('inventory/report_bottom', { output => 0 }) );
   }
   $report->generate_with_headers();
