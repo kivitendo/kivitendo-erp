@@ -241,10 +241,10 @@ A group of cleared bookings is stored in C<cleared_group> (who cleared it
 and when), the bookings belonging to it in C<cleared>. An C<acc_trans>
 entry can only belong to one cleared group.
 
-When a cleared booking is deleted, or its amount or chart is changed (e.g.
-because an AR/AP transaction or invoice is posted again, cancelled or
-deleted), a database trigger dissolves the whole cleared group, as the
-clearing isn't valid anymore.
+When a cleared booking is deleted, or its amount or chart is changed, a
+database trigger dissolves the whole cleared group, as the clearing isn't
+valid anymore. See L</INTERPLAY WITH OTHER PARTS OF KIVITENDO> for the
+actions that do this.
 
 =head1 FUNCTIONS
 
@@ -296,6 +296,50 @@ cleared. Only uncleared bookings are returned by default.
 =back
 
 =back
+
+=head1 INTERPLAY WITH OTHER PARTS OF KIVITENDO
+
+Two triggers on C<acc_trans> (see F<sql/Pg-upgrade2/charts_cleared.sql>)
+delete the cleared group of a booking when the booking is deleted or when
+its C<amount> or C<chart_id> changes. Deleting the group deletes all of its
+entries in C<cleared> as well (C<ON DELETE CASCADE>), so all bookings of the
+group are open again.
+
+These actions dissolve cleared groups, because they delete bookings:
+
+=over 2
+
+=item * posting an AR/AP transaction or an invoice again: all of its
+bookings are deleted and created anew
+
+=item * deleting an AR/AP transaction or an invoice
+
+=item * posting the payments of an AR/AP transaction or an invoice again:
+all of its payment bookings are deleted and created anew, so the groups of
+all of its payment bookings are dissolved, not only the one of a changed
+payment
+
+=item * undoing the assignment of a bank transaction: the bookings created
+by the assignment are deleted
+
+=back
+
+These actions don't dissolve cleared groups:
+
+=over 2
+
+=item * cancelling (storno) a transaction or an invoice: the bookings are
+copied to a new record with reversed signs, the original bookings stay as
+they are. The new bookings are open and have to be cleared separately.
+
+=item * changing other columns of a booking, e.g. memo, project or date,
+without posting the record again
+
+=back
+
+General ledger transactions with cleared bookings can't be posted again,
+cancelled or deleted in the general ledger form until the clearing has been
+undone.
 
 =head1 AUTHOR
 

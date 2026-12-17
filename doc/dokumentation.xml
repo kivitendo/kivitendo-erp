@@ -5031,11 +5031,18 @@ insettings.tex</programlisting>
         aufgehoben wurde.</para>
 
         <para>Wird eine ausgezifferte Buchung auf anderem Weg gelöscht
-        oder ihr Betrag bzw. Konto geändert, zum Beispiel weil eine
-        Debitoren- oder Kreditorenbuchung oder eine Rechnung erneut
-        gebucht, storniert oder gelöscht wird, dann wird die gesamte
+        oder ihr Betrag bzw. Konto geändert, dann wird die gesamte
         Ausziffergruppe automatisch aufgelöst. Die betroffenen Buchungen
-        erscheinen danach wieder als offen.</para>
+        erscheinen danach wieder als offen. Das passiert, wenn eine
+        Debitoren- oder Kreditorenbuchung oder eine Rechnung erneut
+        gebucht oder gelöscht wird, wenn ihre Zahlungen erneut gebucht
+        werden oder wenn die Zuordnung einer Bankbuchung rückgängig
+        gemacht wird.</para>
+
+        <para>Ein Storno löst keine Ausziffergruppe auf. Die stornierten
+        Buchungen bleiben unverändert, das Storno erzeugt neue Buchungen
+        mit umgekehrtem Vorzeichen. Diese erscheinen als offen und müssen
+        eigens ausgeziffert werden.</para>
       </sect2>
     </sect1>
 

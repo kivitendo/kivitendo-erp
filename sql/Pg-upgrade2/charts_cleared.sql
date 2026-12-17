@@ -20,10 +20,13 @@ CREATE TABLE cleared (
 ALTER TABLE chart ADD COLUMN clearing BOOLEAN DEFAULT false NOT NULL;
 
 -- AR/AP transactions and invoices delete and recreate their acc_trans entries
--- when they are posted again, cancelled or deleted. In that case the clearing
--- of the affected bookings is no longer valid, so the whole cleared group is
--- dissolved. The same happens if the amount or chart of a cleared booking is
--- changed.
+-- when they are posted again or deleted, and their payment entries when
+-- payments are posted again. Bank transactions delete their entries when the
+-- assignment is undone. In that case the clearing of the affected bookings is
+-- no longer valid, so the whole cleared group is dissolved. The same happens
+-- if the amount or chart of a cleared booking is changed. Cancelling (storno)
+-- copies the entries to a new record and keeps the original ones, so it
+-- doesn't dissolve anything.
 CREATE OR REPLACE FUNCTION clearing_dissolve_cleared_group() RETURNS trigger AS $$
 BEGIN
   DELETE FROM cleared_group
