@@ -665,14 +665,7 @@ sub action_transfer_check_part_mobile {
                                              limit => 2);
   my $found = scalar @$parts;    # 0, 1, or 2
 
-  if ($found == 1) {
-    flash_later('info', $::locale->text('Part found'));
-
-    $self->redirect_to(action  => 'transfer_select_src_bin_mobile',
-                       part_id => $parts->[0]->id);
-    return $::dispatcher->end_request;
-
-  } else {
+  if ($found != 1) {
     my $text = $found == 0 ? t8('no part found by partnumber')
                            : t8('more than one part found by partnumber');
 
@@ -686,6 +679,44 @@ sub action_transfer_check_part_mobile {
       ->run('kivi.InventoryMobile.popupError', \%error_params)
       ->render();
   }
+
+  my $part = $parts->[0];
+
+  # Get stocked qties. We have to use the same partitioning as in
+  # action_transfer_select_src_bin_mobile, because else negative
+  # qties will be summed up. If from one charge there are -10
+  # an from another 2, the overall qty will be -8 and we could not
+  # transfer the charge wher are two available.
+  my @part_by = qw(bin part chargenumber);
+  push @part_by, 'bestbefore' if $::instance_conf->get_show_bestbefore;
+  my $stocked = get_stock(
+    part         => $part,
+    by           => \@part_by,
+    with_objects => 'bin',
+  );
+  # If negative transfers should be allowed, action_transfer_select_src_bin_mobile
+  # and kivi.InventoryMobile.addQty must be changed.
+  $stocked = [grep { $_->{qty} > 0 } @$stocked];
+
+  if (scalar @$stocked == 0) {
+    my $text = t8('Part found by partnumber, but it is not on stock.');
+
+    my %error_params = (
+      title => SL::Presenter::EscapedText::escape(t8('Part not stocked')),
+      text  => SL::Presenter::EscapedText::escape($text),
+      input => SL::Presenter::EscapedText::escape($partnumber),
+    );
+
+    return $self->js
+        ->run('kivi.InventoryMobile.popupError', \%error_params)
+        ->render();
+  }
+
+  flash_later('info', $::locale->text('Part found'));
+
+  $self->redirect_to(action  => 'transfer_select_src_bin_mobile',
+                     part_id => $part->id);
+  return $::dispatcher->end_request;
 }
 
 sub action_transfer_select_src_bin_mobile {
@@ -702,7 +733,8 @@ sub action_transfer_select_src_bin_mobile {
     with_objects => 'bin',
   );
 
-  # If negative transfers should be allowed, kivi.InventoryMobile.addQty must be changed.
+  # If negative transfers should be allowed, action_transfer_check_part_mobile
+  # and kivi.InventoryMobile.addQty must be changed.
   $stocked = [grep { $_->{qty} > 0 } @$stocked];
 
   # Sort results.
