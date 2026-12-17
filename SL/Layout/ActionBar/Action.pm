@@ -35,8 +35,9 @@ sub from_params {
     $help .= t8('kbd Alt')   . '+' if $key =~ s/alt\+//;
     $help .= t8('kbd Ctrl')  . '+' if $key =~ s/ctrl\+//;
     $help .= t8('kbd Shift') . '+' if $key =~ s/shift\+//;
+    $help .= t8('kbd Enter')       if $key =~ s/enter//;
     $help .= $key;
-    $text =~ s/($key)/<u>$1<\/u>/i;
+    $text =~ s/($key)/<u>$1<\/u>/i if $key;
     $text = div_tag(
       div_tag($text).
       div_tag('', class => 'actionbar-accesskey-spacer').
