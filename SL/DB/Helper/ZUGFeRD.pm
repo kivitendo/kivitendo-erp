@@ -31,8 +31,22 @@ use XML::Writer;
 use Params::Validate qw(:all);
 
 my %standards_ids = (
+  PROFILE_FACTURX_EN16931()  => 'urn:cen.eu:en16931:2017',
   PROFILE_FACTURX_EXTENDED() => 'urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended',
   PROFILE_XRECHNUNG()        => 'urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0',
+);
+
+my %conformance_levels = (
+  PROFILE_FACTURX_EN16931()  => 'EN 16931',
+  PROFILE_FACTURX_EXTENDED() => 'EXTENDED',
+  PROFILE_XRECHNUNG()        => 'XRECHNUNG',
+);
+
+my %document_file_names =
+(
+  PROFILE_FACTURX_EN16931()  => 'factur-x.xml',
+  PROFILE_FACTURX_EXTENDED() => 'factur-x.xml',
+  PROFILE_XRECHNUNG()        => 'xrechnung.xml',
 );
 
 sub _is_profile {
@@ -1037,8 +1051,8 @@ sub create_zugferd_xmp_data {
   my ($self) = @_;
 
   return {
-    conformance_level  => 'EXTENDED',
-    document_file_name => 'factur-x.xml',
+    conformance_level  => $conformance_levels { $self->{_zugferd}->{profile} },
+    document_file_name => $document_file_names{ $self->{_zugferd}->{profile} },
     document_type      => 'INVOICE',
     version            => '1.0',
   };

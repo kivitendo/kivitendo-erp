@@ -999,6 +999,7 @@ $self->{texts} = {
   'Create tables'               => '',
   'Create variant IBAN without reference' => '',
   'Create variant QR-IBAN with QR reference' => '',
+  'Create with profile \'Factur-X 1.01.06/ZUGFeRD 2.2 EN16931\'' => '',
   'Create with profile \'Factur-X 1.01.06/ZUGFeRD 2.2 extended\'' => '',
   'Create with profile \'Factur-X 1.01.06/ZUGFeRD 2.2 extended\' (test mode)' => '',
   'Create with profile \'XRechnung 3.0\'' => '',
