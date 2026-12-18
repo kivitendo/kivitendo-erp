@@ -752,7 +752,11 @@ sub action_transfer_select_src_bin_mobile {
 sub action_transfer_select_dest_bin_mobile {
   my ($self) = @_;
 
-  die "no quantities selected" if all { $_ == 0 } map { _parse_number($_->{qty}) } @{$::form->{qtys}};
+  if (all { $_ == 0 } map { _parse_number($_->{qty}) } @{$::form->{qtys}}) {
+    flash_later('error', t8('Nothing has been selected for transfer.'));
+    $self->redirect_to(action => 'transfer_select_src_bin_mobile', part_id => $::form->{part_id});
+    return $::dispatcher->end_request;
+  }
 
   my $part           = SL::DB::Part->new(id => $::form->{part_id})->load;
   my $default_bin_id = SL::Helper::UserPreferences::DefaultBins->new()->get_transfer_mobile_dest_bin_id();
