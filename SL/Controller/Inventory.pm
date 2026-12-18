@@ -870,6 +870,7 @@ sub action_transfer_do_transfer_mobile {
                   session_value_key => $::form->{session_value_key});
 
   } else {
+    $::auth->set_session_value($::form->{session_value_key} => undef);
     flash('info', t8('The parts have been transferred.'));
     $::request->layout->add_javascripts('html5-qrcode.js');
     $self->render('inventory/transfer_select_part');
