@@ -886,7 +886,7 @@ namespace('kivi.Part', function(ns) {
     ns.reinit_widgets();
   };
 
-  ns.init_price_information_and_history = function() {
+  ns.init_price_information_and_history_and_inventory = function() {
     const load_lists = function () {
       const id = $('#part_id').val();
       kivi.inline_report_load_into_container('controller.pl', '#sales_price_information_sales_order', { action: 'SellPriceInformation/list', 'filter.part.id': id, 'filter.order.type': 'sales_order' });
@@ -900,6 +900,25 @@ namespace('kivi.Part', function(ns) {
 
     $('.tabwidget').on('tabscreate', function(event, ui){
       if (ui.panel.attr('id') == 'sales_price_information') { load_lists(); }
+      return 1;
+    });
+
+    const load_inventory = function () {
+      const id = $('#part_id').val();
+      $.ajax({
+        url: 'controller.pl?action=Part/inventory&id=' + id,
+        success: function (html) {
+          $("#inventory_data").html(html);
+        },
+      });
+    };
+    $('.tabwidget').on('tabsbeforeactivate', function(event, ui){
+      if (ui.newPanel.attr('id') == 'inventory') { load_inventory(); }
+      return 1;
+    });
+
+    $('.tabwidget').on('tabscreate', function(event, ui){
+      if (ui.panel.attr('id') == 'inventory') { load_inventory(); }
       return 1;
     });
   };
@@ -919,6 +938,6 @@ namespace('kivi.Part', function(ns) {
     $('#part_warehouse_id').change(kivi.Part.reload_bin_selection);
 
     ns.init();
-    ns.init_price_information_and_history();
+    ns.init_price_information_and_history_and_inventory();
   });
 });
