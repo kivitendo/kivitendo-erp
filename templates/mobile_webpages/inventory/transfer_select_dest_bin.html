@@ -1,0 +1,41 @@
+[%- USE T8 %]
+[%- USE LxERP %]
+[%- USE P %]
+
+<div class="section">
+ <div class="container">
+  <div class="z-depth-1 grey lighten-4 row" style="padding: 32px 48px 0px 48px; border: 1px solid #EEE;">
+   <form name="transfer_form" id="transfer_form" method="post" action="controller.pl" target="_top" class="col s12">
+    [% P.hidden_tag("action", "Inventory/transfer_do_transfer_mobile") %]
+    [% P.hidden_tag("part_id", part.id) %]
+    [% P.hidden_tag("session_value_key", session_value_key) %]
+    <div class="row">
+     <div class="card-panel col s12 center">[% 'Destination bin' | $T8%]</div>
+     <div class="card-panel col s12">[% part.displayable_name | html %]  [ [% part.unit | html %] ]</div>
+    </div>
+    <div class="row">
+     [% P.M.wh_bin_select('dummy_wh', bin_name='bin_id', bin_default=default_bin_id, 'data-validate'='required', label=LxERP.t8('Bin'), class='col s12') %]
+    </div>
+    <div class="row">
+     <div class="col s12">
+      [% P.M.input_tag("comment", "", label=LxERP.t8('Comment')) %]
+     </div>
+    </div>
+    <div class="row">
+     [% P.M.submit_tag("", LxERP.t8("Continue"), class="col s12", large=1) %]
+    </div>
+   </form>
+  </div>
+ </div>
+</div>
+
+<div id="error_popup" class="modal">
+ <div class="modal-content">
+  <h4 id="error_title"></h4>
+  <p id="error_text"></p>
+  <p id="error_input"></p>
+ </div>
+ <div class="modal-footer">
+  [% P.M.button_tag("", LxERP.t8("Try again"), class="modal-close") %]
+ </div>
+</div>

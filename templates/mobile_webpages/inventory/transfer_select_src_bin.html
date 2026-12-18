@@ -1,0 +1,67 @@
+[%- USE T8 %]
+[%- USE LxERP %]
+[%- USE P %]
+
+<div class="section">
+ <div class="container">
+  <div class="z-depth-1 grey lighten-4 row" style="padding: 32px 48px 0px 48px; border: 1px solid #EEE;">
+   <form name="transfer_form" id="transfer_form" method="post" action="controller.pl" target="_top" class="col s12">
+    [% P.hidden_tag("action", "Inventory/transfer_select_dest_bin_mobile") %]
+    [% P.hidden_tag("part_id", part.id) %]
+    <div class="row">
+     <div class="card-panel col s12 center">[% 'Source bin' | $T8%]</div>
+     <div class="card-panel col s12">
+      [% part.displayable_name | html %]  [ [% part.unit | html %] ]<br>
+      [% part.ean | html %]
+     </div>
+    </div>
+    [%- SET ident = 1 %]
+    [%- FOREACH stock = stocked %]
+    <div class="row">
+     <div class="card-panel green lighten-1" style="padding-bottom:0;">
+      <div class="row">
+       <div class="col s9">
+        [% P.hidden_tag("qtys[+].bin_id", stock.bin.id) %]
+        [% P.hidden_tag("qtys[].chargenumber", stock.chargenumber) %]
+        [% IF INSTANCE_CONF.get_show_bestbefore; P.hidden_tag("qtys[].bestbefore", stock.bestbefore); END %]
+        [% stock.bin.full_description | html %]
+        <br>
+        [% LxERP.format_amount(stock.qty, 2) _ ' ' _ part.unit | html %]
+        [% IF stock.chargenumber; '; '_ stock.chargenumber | html; END %]
+        [% IF INSTANCE_CONF.get_show_bestbefore && stock.bestbefore; '; ' _ stock.bestbefore; END %]
+        <br>
+       </div>
+      </div>
+      <div class="row">
+       <div class="col s3">
+        [% P.M.button_tag("kivi.InventoryMobile.addQty(" _ ident _ ", -1, " _ stock.qty _ ")", P.M.icon("remove")) %]
+       </div>
+       <div class="col s6">
+        [% P.M.input_tag("qtys[].qty", id="qty_" _ ident, LxERP.format_amount(0, -2), onchange="kivi.InventoryMobile.addQty(" _ ident _ ", 0, " _ stock.qty _ ")", class="numeric") %]
+       </div>
+       <div class="col s3">
+        [% P.M.button_tag("kivi.InventoryMobile.addQty(" _ ident _ ", +1, " _ stock.qty _ ")", P.M.icon("add")) %]
+       </div>
+      </div><!-- /.row -->
+     </div><!-- /.card-panel -->
+    </div><!-- /.row -->
+    [%- ident = ident + 1 %]
+    [%- END %]
+    <div class="row">
+     [% P.M.submit_tag("", LxERP.t8("Continue"), class="col s12", large=1) %]
+    </div>
+   </form>
+  </div>
+ </div>
+</div>
+
+<div id="error_popup" class="modal">
+ <div class="modal-content">
+  <h4 id="error_title"></h4>
+  <p id="error_text"></p>
+  <p id="error_input"></p>
+ </div>
+ <div class="modal-footer">
+  [% P.M.button_tag("", LxERP.t8("Try again"), class="modal-close") %]
+ </div>
+</div>

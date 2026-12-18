@@ -1,0 +1,42 @@
+[%- USE T8 %]
+[%- USE LxERP %]
+[%- USE P %]
+
+<div class="section">
+ <div class="container">
+  <div class="z-depth-1 grey lighten-4 row" style="padding: 32px 48px 0px 48px; border: 1px solid #EEE;">
+   <form name="prepare_transfer_form" id="prepare_transfer_form" onSubmit="kivi.InventoryMobile.check_part(); return false;" target="_top" class="col s12">
+    <div class="row">
+     <div class="card-panel col s12 center">[% 'Transfer' | $T8%]</div>
+    </div>
+    <div class="row">
+     <div class="col s12">
+      <div id="EANreader" width="200px", height="150px"></div>
+     </div>
+    </div>
+    <div class="row">
+     <div class="col s9">
+      [% P.M.input_tag("partnumber", "", id="partnumber", placeholder=last_partnumber || LxERP.t8("Part Number"), "data-validate"="required", label=LxERP.t8("Part to transfer"), class="col s12") %]
+     </div>
+     <div class="col s3">
+      [% P.M.button_tag("kivi.InventoryMobile.toggleCamera()", P.M.icon("")) %]
+     </div>
+    </div>
+    <div class="row">
+     [% P.M.button_tag("kivi.InventoryMobile.check_part()", LxERP.t8("Continue"), class="col s12", large=1) %]
+    </div>
+   </form>
+  </div>
+ </div>
+</div>
+
+<div id="error_popup" class="modal">
+ <div class="modal-content">
+  <h4 id="error_title"></h4>
+  <p id="error_text"></p>
+  <p id="error_input"></p>
+ </div>
+ <div class="modal-footer">
+  [% P.M.button_tag("", LxERP.t8("Try again"), class="modal-close") %]
+ </div>
+</div>
