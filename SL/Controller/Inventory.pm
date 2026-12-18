@@ -741,7 +741,7 @@ sub action_transfer_select_src_bin_mobile {
   $stocked = [sort {    ($a->{bin}->warehouse->sortkey <=> $b->{bin}->warehouse->sortkey)
                      || ($a->{bin}->{description}      cmp $b->{bin}->{description})
                      || ($a->{chargenumber}            cmp $b->{chargenumber})
-                     || ($a->{bestbefore} // ''        cmp $b->{bestbefore} // '')
+                     || (($a->{bestbefore} // '')      cmp ($b->{bestbefore} // ''))
               } @$stocked];
 
   $self->render('inventory/transfer_select_src_bin', { },
