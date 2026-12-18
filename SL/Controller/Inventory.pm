@@ -670,9 +670,9 @@ sub action_transfer_check_part_mobile {
                            : t8('more than one part found by partnumber');
 
     my %error_params = (
-      title => SL::Presenter::EscapedText::escape(t8('Part not found')),
-      text  => SL::Presenter::EscapedText::escape($text),
-      input => SL::Presenter::EscapedText::escape($partnumber)
+      title => t8('Part not found'),
+      text  => $text,
+      input => $partnumber
     );
 
     return $self->js
@@ -702,9 +702,9 @@ sub action_transfer_check_part_mobile {
     my $text = t8('Part found by partnumber, but it is not on stock.');
 
     my %error_params = (
-      title => SL::Presenter::EscapedText::escape(t8('Part not stocked')),
-      text  => SL::Presenter::EscapedText::escape($text),
-      input => SL::Presenter::EscapedText::escape($partnumber),
+      title => t8('Part not stocked'),
+      text  => $text,
+      input => $partnumber,
     );
 
     return $self->js
