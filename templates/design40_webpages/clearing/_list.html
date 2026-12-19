@@ -21,12 +21,12 @@
     </tr>
     <tr id="clearing_column_filters">
       <th></th>
-      <th>[% L.date_tag('clearing_search_transdate', '', class='clearing_column_filter') %]</th>
-      <th>[% L.input_tag('clearing_search_reference', '', size=12, class='clearing_column_filter') %]</th>
-      <th colspan="2">[% L.input_tag('clearing_search_amount', '', size=12, class='numeric clearing_column_filter', title=LxERP.t8('Amount')) %]</th>
-      <th>[% L.input_tag('clearing_search_contra', '', size=8, class='clearing_column_filter') %]</th>
-      <th>[% L.input_tag('clearing_search_employee', '', size=10, class='clearing_column_filter') %]</th>
-      <th>[% L.input_tag('clearing_search_project', '', size=10, class='clearing_column_filter') %]</th>
+      <th>[% L.date_tag('clearing_search_transdate', '', class='clearing_column_filter', title=LxERP.t8('Filter by #1', LxERP.t8('Transdate'))) %]</th>
+      <th>[% L.input_tag('clearing_search_reference', '', size=12, class='clearing_column_filter', title=LxERP.t8('Filter by #1', LxERP.t8('Reference'))) %]</th>
+      <th colspan="2">[% L.input_tag('clearing_search_amount', '', size=12, class='numeric clearing_column_filter', title=LxERP.t8('Filter by #1', LxERP.t8('Amount'))) %]</th>
+      <th>[% L.input_tag('clearing_search_contra', '', size=8, class='clearing_column_filter', title=LxERP.t8('Filter by #1', LxERP.t8('Contra accounts'))) %]</th>
+      <th>[% L.input_tag('clearing_search_employee', '', size=10, class='clearing_column_filter', title=LxERP.t8('Filter by #1', LxERP.t8('Employee'))) %]</th>
+      <th>[% L.input_tag('clearing_search_project', '', size=10, class='clearing_column_filter', title=LxERP.t8('Filter by #1', LxERP.t8('Project'))) %]</th>
       <th></th>
     </tr>
   </thead>
@@ -43,7 +43,7 @@
         data-project="[% HTML.escape(booking.projectnumber) %]"
         data-project-id="[% HTML.escape(booking.project_id) %]"
         data-group-id="[% HTML.escape(booking.cleared_group_id) %]">
-      <td><input type="checkbox" class="clearing_select"[% IF booking.cleared_group_id %] disabled[% END %]></td>
+      <td><input type="checkbox" class="clearing_select" aria-label="[% HTML.escape(LxERP.t8('Select booking #1 of #2', booking.reference, booking.transdate_formatted)) %]"[% IF booking.cleared_group_id %] disabled[% END %]></td>
       <td>[% HTML.escape(booking.transdate_formatted) %]</td>
       <td>[% booking.record_link %]</td>
       <td class="numeric">[% IF booking.debit %][% LxERP.format_amount(booking.debit, 2) %][% END %]</td>

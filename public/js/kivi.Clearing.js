@@ -434,7 +434,7 @@ namespace('kivi.Clearing', function(ns) {
       ns.sort_by($(this).data('sort-key'));
     });
 
-    $list.on('keyup change', '.clearing_column_filter', function() {
+    $list.on('input change', '.clearing_column_filter', function() {
       clearTimeout(ns.filter_timeout);
       ns.filter_timeout = setTimeout(ns.apply_filters, 300);
     });
