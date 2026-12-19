@@ -7,23 +7,34 @@ use SL::DB::Employee;
 use SL::DB::Cleared;
 use SL::DB::ClearedGroup;
 use SL::DBUtils;
+use SL::Locale::String qw(t8);
+use SL::X;
+
+use List::MoreUtils qw(uniq);
+
+# errors the user can do something about
+sub _user_error {
+  my ($message) = @_;
+  SL::X::FormError->throw(error => "$message");
+}
 
 sub create_cleared_group {
   my ($acc_trans_ids) = @_;
 
-  my @acc_trans_ids = @$acc_trans_ids;
+  my @acc_trans_ids = uniq grep { defined } @{ $acc_trans_ids || [] };
 
-  die "need at least 2 acc_trans entries" unless scalar @acc_trans_ids > 1;
+  _user_error(t8('Please select at least two bookings.')) unless scalar @acc_trans_ids > 1;
 
   my $db = SL::DB->client;
+  my $cleared_group;
 
   $db->with_transaction(sub {
     # check that
+    # * all selected acc_trans still exist
     # * sum of selected acc_trans amounts is 0
-    # * there is more than 1 acc_trans
+    # * none of the transactions have been cleared yet
     # * they are all for the same chart
     # * and the chart is configured for clearing
-    # * none of the transactions have been cleared yet
     #
     # to save db calls or later calculations in code, do this is all with one query
 
@@ -71,27 +82,29 @@ SQL
     my ($sum, $count, $all_transactions_uncleared, $number_of_distinct_charts, $all_charts_have_clearing)
       = selectfirst_array_query($::form, $db->dbh, $query, \@acc_trans_ids);
 
-    die "clearing error: no acc_trans selected" unless $count;
-    die "clearing error: need to select more than one transaction" unless $count > 1;
-    die "clearing error: sum isn't 0" unless $sum == 0;
-    die "clearing error: some bookings have already been cleared" unless $all_transactions_uncleared;
-    die "clearing error: all bookings must be for the same chart" unless $number_of_distinct_charts == 1;
-    die "clearing error: can only clear bookings for charts that are configured for clearing" unless $all_charts_have_clearing;
+    # The list in the browser may be outdated, e.g. if a record was posted
+    # again in the meantime. Hence the hints to reload it.
+    _user_error(t8('Some of the selected bookings do not exist anymore. Please reload the list.')) unless $count == scalar @acc_trans_ids;
+    _user_error(t8('The amounts of the selected bookings do not add up to 0. Please reload the list.')) unless $sum == 0;
+    _user_error(t8('Some of the selected bookings have already been cleared. Please reload the list.')) unless $all_transactions_uncleared;
+    _user_error(t8('All selected bookings must belong to the same chart.')) unless $number_of_distinct_charts == 1;
+    _user_error(t8('Clearing is not enabled for this chart.')) unless $all_charts_have_clearing;
 
-    my $cg = SL::DB::ClearedGroup->new(
+    $cleared_group = SL::DB::ClearedGroup->new(
       employee_id => SL::DB::Manager::Employee->current->id,
     )->save;
 
     foreach my $acc_trans_id ( @acc_trans_ids ) {
       SL::DB::Cleared->new(
         acc_trans_id     => $acc_trans_id,
-        cleared_group_id => $cg->id,
+        cleared_group_id => $cleared_group->id,
       )->save;
     }
-    return $cg;
-  }) or do {
-    die "error while saving cleared_group: " . $@;
-  };
+
+    1;
+  }) or die "error while saving cleared_group: " . ($db->error // 'unknown error');
+
+  return $cleared_group;
 }
 
 sub remove_cleared_group {
@@ -258,33 +271,33 @@ actions that do this.
 =item C<create_cleared_group $acc_trans_ids>
 
 Creates a new cleared group for the C<acc_trans> entries given as an array
-ref of C<acc_trans_id>s. The current employee is saved as the one who
-cleared the bookings.
+ref of C<acc_trans_id>s. Ids given more than once are used once. The
+current employee is saved as the one who cleared the bookings.
 
 All checks and inserts run in one transaction, so either all bookings are
-cleared or none. The function dies with one of these messages:
+cleared or none. If a check fails, the function throws an
+L<SL::X::FormError> whose C<error> is a translated message for the user:
 
 =over 2
 
-=item * C<need at least 2 acc_trans entries> - fewer than two ids were given
+=item * fewer than two different ids were given
 
-=item * C<clearing error: no acc_trans selected>,
-C<clearing error: need to select more than one transaction> - fewer than
-two of the ids exist
+=item * some of the bookings don't exist (anymore)
 
-=item * C<clearing error: sum isn't 0>
+=item * the sum of the amounts isn't 0
 
-=item * C<clearing error: some bookings have already been cleared>
+=item * some of the bookings have already been cleared
 
-=item * C<clearing error: all bookings must be for the same chart>
+=item * the bookings belong to more than one chart
 
-=item * C<clearing error: can only clear bookings for charts that are
-configured for clearing>
+=item * clearing isn't enabled for the chart
 
 =back
 
-The database layer may add a prefix to these messages. Nothing is saved
-if the function dies.
+Except for the first, these mean that the list the user chose the bookings
+from is outdated, e.g. because someone else cleared them or a record was
+posted again meanwhile. Other errors, e.g. from the database, are passed on
+as they are. Nothing is saved if the function dies.
 
 Returns the new L<SL::DB::ClearedGroup> object.
 

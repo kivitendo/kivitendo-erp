@@ -55,7 +55,7 @@ isa_ok($cg_abc, 'SL::DB::ClearedGroup', 'create_cleared_group returns the cleare
 is($cg_abc->employee_id, SL::DB::Manager::Employee->current->id, 'cleared group belongs to the current employee');
 is(SL::DB::Manager::Cleared->get_all_count(), $expected_cleared_entries, "$expected_cleared_entries cleared entries after creating cleared_group abc ok");
 
-throws_ok { create_cleared_for_chart_and_reference($durchlaufende_posten, "abc") } qr/already been cleared/, 'clearing already cleared bookings fails';
+clearing_fails_ok(sub { create_cleared_for_chart_and_reference($durchlaufende_posten, "abc") }, 'Some of the selected bookings have already been cleared. Please reload the list.', 'clearing already cleared bookings fails');
 is(SL::DB::Manager::Cleared->get_all_count(), $expected_cleared_entries, "$expected_cleared_entries cleared entries after failing cleared_group abc ok");
 
 quick_gl($durchlaufende_posten, 55, $bank,                 55, "xyz");
@@ -76,23 +76,33 @@ is(SL::DB::Manager::Cleared->get_all_count(), $expected_cleared_entries, "$expec
 
 quick_gl($durchlaufende_posten, 30, $bank,                 30, "unbalanced");
 quick_gl($cash,                 20, $durchlaufende_posten, 20, "unbalanced");
-throws_ok { create_cleared_for_chart_and_reference($durchlaufende_posten, "unbalanced") } qr/sum isn't 0/, 'clearing bookings whose sum is not 0 fails';
+clearing_fails_ok(sub { create_cleared_for_chart_and_reference($durchlaufende_posten, "unbalanced") }, 'The amounts of the selected bookings do not add up to 0. Please reload the list.', 'clearing bookings whose sum is not 0 fails');
 
 my @single = acc_trans_ids_for($durchlaufende_posten, "unbalanced");
-throws_ok { SL::Clearing::create_cleared_group([ $single[0] ]) } qr/need at least 2/, 'clearing a single booking fails';
-throws_ok { SL::Clearing::create_cleared_group([]) }             qr/need at least 2/, 'clearing no bookings fails';
-throws_ok { SL::Clearing::create_cleared_group([ 999999998, 999999999 ]) } qr/no acc_trans selected/, 'clearing unknown bookings fails';
+clearing_fails_ok(sub { SL::Clearing::create_cleared_group([ $single[0] ]) },             'Please select at least two bookings.', 'clearing a single booking fails');
+clearing_fails_ok(sub { SL::Clearing::create_cleared_group([ $single[0], $single[0] ]) }, 'Please select at least two bookings.', 'clearing the same booking twice fails');
+clearing_fails_ok(sub { SL::Clearing::create_cleared_group([]) },                         'Please select at least two bookings.', 'clearing no bookings fails');
+clearing_fails_ok(sub { SL::Clearing::create_cleared_group([ 999999998, 999999999 ]) },   'Some of the selected bookings do not exist anymore. Please reload the list.', 'clearing unknown bookings fails');
+clearing_fails_ok(sub { SL::Clearing::create_cleared_group([ $single[0], 999999999 ]) },  'Some of the selected bookings do not exist anymore. Please reload the list.', 'clearing a booking that was deleted meanwhile fails');
 
 # both bookings of one gl transaction: sum is 0, but different charts
 quick_gl($geldtransit, 40, $durchlaufende_posten, 40, "two charts");
 my @two_charts = selectall_array_query($::form, $dbh, 'SELECT acc_trans_id FROM acc_trans WHERE trans_id IN (SELECT id FROM gl WHERE reference = ?)', "two charts");
-throws_ok { SL::Clearing::create_cleared_group(\@two_charts) } qr/same chart/, 'clearing bookings of different charts fails';
+clearing_fails_ok(sub { SL::Clearing::create_cleared_group(\@two_charts) }, 'All selected bookings must belong to the same chart.', 'clearing bookings of different charts fails');
 
 quick_gl($cash, 15, $bank, 15, "no clearing chart");
 quick_gl($bank, 15, $cash, 15, "no clearing chart");
-throws_ok { create_cleared_for_chart_and_reference($cash, "no clearing chart") } qr/configured for clearing/, 'clearing bookings of a chart not enabled for clearing fails';
+clearing_fails_ok(sub { create_cleared_for_chart_and_reference($cash, "no clearing chart") }, 'Clearing is not enabled for this chart.', 'clearing bookings of a chart not enabled for clearing fails');
 
 is(SL::DB::Manager::Cleared->get_all_count(), $expected_cleared_entries, "$expected_cleared_entries cleared entries after failed validations ok");
+
+# ids given twice are only cleared once
+quick_gl($durchlaufende_posten, 12, $bank,                 12, "twice");
+quick_gl($cash,                 12, $durchlaufende_posten, 12, "twice");
+my @twice     = acc_trans_ids_for($durchlaufende_posten, "twice");
+my $cg_twice  = SL::Clearing::create_cleared_group([ @twice, @twice ]);
+is(SL::DB::Manager::Cleared->get_all_count(where => [ cleared_group_id => $cg_twice->id ]), 2, 'ids given twice are cleared once');
+SL::Clearing::remove_cleared_group($cg_twice->id);
 
 #
 # trigger dissolving cleared groups
@@ -272,11 +282,11 @@ my @ctrl_1 = acc_trans_ids_for($durchlaufende_posten, "ctrl 1");
 my @ctrl_2 = acc_trans_ids_for($durchlaufende_posten, "ctrl 2");
 
 ($controller) = run_action('action_create_cleared_group', acc_trans_ids => [ @ctrl_1, @ctrl_2 ]);
-is_deeply(flashes($controller), [ [ 'error', text_of('The bookings could not be cleared.') ] ], 'create: error if the sum is not 0');
+is_deeply(flashes($controller), [ [ 'error', text_of('The amounts of the selected bookings do not add up to 0. Please reload the list.') ] ], 'create: the reason is shown if the sum is not 0');
 is(SL::DB::Manager::ClearedGroup->get_all_count, 0, 'create: no cleared group if the sum is not 0');
 
 ($controller) = run_action('action_create_cleared_group', acc_trans_ids => [ 'abc', $ctrl_1[0] ]);
-is_deeply(flashes($controller), [ [ 'error', text_of('The bookings could not be cleared.') ] ], 'create: invalid ids are ignored, a single booking is not cleared');
+is_deeply(flashes($controller), [ [ 'error', text_of('Please select at least two bookings.') ] ], 'create: invalid ids are ignored, a single booking is not cleared');
 
 ($controller) = run_action('action_create_cleared_group', acc_trans_ids => \@ctrl_1);
 my $ctrl_group = SL::DB::Manager::ClearedGroup->get_first;
@@ -385,6 +395,16 @@ sub list_html {
 sub listed_rows {
   my ($controller) = @_;
   return scalar(() = list_html($controller) =~ m/<tr class="listrow"/g);
+}
+
+# errors the user can do something about are thrown as SL::X::FormError
+# with a translated message
+sub clearing_fails_ok {
+  my ($code, $message, $name) = @_;
+
+  my $error = do { local $@; eval { $code->(); 1 } ? undef : $@ };
+  ok(ref($error) && $error->isa('SL::X::FormError') && ($error->error eq text_of($message)), $name)
+    or diag('error: ' . ($error // 'none'));
 }
 
 sub clear_up_bookings {

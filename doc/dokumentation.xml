@@ -5077,6 +5077,13 @@ insettings.tex</programlisting>
         Ist »Ausgezifferte Buchungen laden« gesetzt, bleiben sie stehen
         und tragen ein Häkchen in der Spalte »Ausgeziffert«.</para>
 
+        <para>Lässt sich die Auswahl nicht ausziffern, nennt eine Meldung
+        den Grund, zum Beispiel weil eine der Buchungen inzwischen
+        ausgeziffert, geändert oder gelöscht wurde. Das passiert, wenn
+        jemand anderes gleichzeitig auf dem Konto arbeitet oder ein Beleg
+        erneut gebucht wurde. Dann die Liste mit »Erneuern« neu laden und
+        die Buchungen erneut auswählen.</para>
+
         <para>Die Liste zeigt je Buchung das Buchungsdatum, die Referenz
         (Belegnummer oder Referenz der Dialogbuchung, als Link auf den
         Beleg, der in einem neuen Tab öffnet), den Betrag im Soll oder

@@ -18,6 +18,7 @@ use SL::Locale::String qw(t8);
 use SL::Presenter::EscapedText qw(escape);
 
 use List::MoreUtils qw(any uniq);
+use Scalar::Util qw(blessed);
 
 use Rose::Object::MakeMethods::Generic (
   'scalar'                => [ qw(chart fromdate todate project_id department_id load_cleared) ],
@@ -103,11 +104,18 @@ sub action_list {
 sub action_create_cleared_group {
   my ($self) = @_;
 
-  my @acc_trans_ids = grep { m/^\d+$/ } @{ $::form->{acc_trans_ids} || [] };
+  my @acc_trans_ids = uniq grep { m/^\d+$/ } @{ $::form->{acc_trans_ids} || [] };
 
   my $cleared_group = eval { SL::Clearing::create_cleared_group(\@acc_trans_ids) };
   if (!$cleared_group) {
-    $::lxdebug->message(LXDebug::WARN(), "Clearing: $@");
+    my $error = $@;
+
+    # the user can do something about these, e.g. reload the list
+    if (blessed($error) && $error->isa('SL::X::FormError')) {
+      return $self->js->flash('error', $::locale->quote_special_chars('html', $error->error))->render;
+    }
+
+    $::lxdebug->message(LXDebug::WARN(), "Clearing: $error");
     return $self->js->flash('error', t8('The bookings could not be cleared.'))->render;
   }
 
@@ -376,11 +384,13 @@ if there are more.
 
 =item C<create_cleared_group>
 
-Clears the bookings given as C<acc_trans_ids[]> (non-numeric values are
-ignored) and calls C<kivi.Clearing.mark_cleared> with the id of the new
-group and the ids of the bookings. If L<SL::Clearing/create_cleared_group>
-dies (e.g. the sum isn't 0 or a booking has been cleared meanwhile), an
-error flash message is shown and the reason is written to the log.
+Clears the bookings given as C<acc_trans_ids[]> (non-numeric values and
+duplicates are ignored) and calls C<kivi.Clearing.mark_cleared> with the id
+of the new group and the ids of the bookings. If
+L<SL::Clearing/create_cleared_group> rejects the bookings (e.g. the sum
+isn't 0 or a booking has been cleared meanwhile), its message is shown as an
+error flash message. Other errors are written to the log, and the user sees
+a general error message.
 
 =item C<show_cleared_group>
 
