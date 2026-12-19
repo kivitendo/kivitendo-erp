@@ -2615,6 +2615,7 @@ $self->{texts} = {
   'Net amount'                  => '',
   'Net amount (for verification)' => '',
   'Net amounts differ too much' => '',
+  'Net balance'                 => '',
   'Net value in Order'          => '',
   'Net value in closed delivery orders' => '',
   'Net value transferred in / out' => '',

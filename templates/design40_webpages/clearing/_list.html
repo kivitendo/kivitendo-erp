@@ -61,19 +61,19 @@
       <th colspan="3">[% 'Total' | $T8 %] ([% 'all' | $T8 %]: <span id="clearing_all_count">[% bookings.size %]</span>)</th>
       <th class="numeric" id="clearing_all_debit">[% LxERP.format_amount(sums.debit, 2) %]</th>
       <th class="numeric" id="clearing_all_credit">[% LxERP.format_amount(sums.credit, 2) %]</th>
-      <th colspan="4">[% 'Balance' | $T8 %]: <span id="clearing_all_balance">[% LxERP.format_amount(sums.balance, 2) %]</span></th>
+      <th colspan="4">[% 'Net balance' | $T8 %]: <span id="clearing_all_balance">[% LxERP.format_amount(sums.balance, 2) %]</span></th>
     </tr>
     <tr class="listtotal">
       <th colspan="3">[% 'Total' | $T8 %] ([% 'shown' | $T8 %]: <span id="clearing_visible_count"></span>)</th>
       <th class="numeric" id="clearing_visible_debit"></th>
       <th class="numeric" id="clearing_visible_credit"></th>
-      <th colspan="4">[% 'Balance' | $T8 %]: <span id="clearing_visible_balance"></span></th>
+      <th colspan="4">[% 'Net balance' | $T8 %]: <span id="clearing_visible_balance"></span></th>
     </tr>
     <tr class="listtotal">
       <th colspan="3">[% 'Total' | $T8 %] ([% 'selected' | $T8 %]: <span id="clearing_selected_count"></span>)</th>
       <th class="numeric" id="clearing_selected_debit"></th>
       <th class="numeric" id="clearing_selected_credit"></th>
-      <th colspan="4">[% 'Balance' | $T8 %]: <span id="clearing_selected_balance"></span></th>
+      <th colspan="4">[% 'Net balance' | $T8 %]: <span id="clearing_selected_balance"></span></th>
     </tr>
   </tfoot>
 </table>
