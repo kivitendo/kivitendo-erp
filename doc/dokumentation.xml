@@ -5164,11 +5164,14 @@ insettings.tex</programlisting>
         im Kopf der Liste wählt ebenfalls alle angezeigten Buchungen aus
         bzw. hebt die Auswahl auf.</para>
 
-        <para><emphasis>Tastatur</emphasis>: Die Eingabetaste ziffert die
-        Auswahl aus, wenn sie in Summe 0 ergibt. Die Escape-Taste hebt die
-        Auswahl auf. Beides wirkt nur, wenn kein Eingabefeld und keine
-        Checkbox den Fokus hat. Die Checkboxen der Zeilen lassen sich mit
-        der Tabulatortaste erreichen und mit der Leertaste umschalten.</para>
+        <para><emphasis>Tastatur</emphasis>: Die Checkboxen der Zeilen
+        lassen sich mit der Tabulatortaste erreichen und mit der Leertaste
+        umschalten. Die Eingabetaste ziffert die Auswahl aus, wenn sie in
+        Summe 0 ergibt. Die Escape-Taste hebt die Auswahl auf. Beide Tasten
+        wirken, wenn eine Checkbox der Liste oder nichts den Fokus hat,
+        aber nicht in Eingabefeldern, auf Links und Knöpfen und solange
+        ein Dialog oder eine Auswahlliste geöffnet ist. Dort schließt die
+        Escape-Taste nur den Dialog.</para>
       </sect2>
 
       <sect2 id="features.clearing.gruppen">

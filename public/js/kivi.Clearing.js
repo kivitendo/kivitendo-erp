@@ -443,10 +443,20 @@ namespace('kivi.Clearing', function(ns) {
       ns.apply_filters();
     });
 
-    // Enter clears the selection if it is balanced, Escape resets it.
-    // Not while typing in an input field.
-    $(document).on('keyup', function(event) {
-      if ($(event.target).is('input, select, textarea')) return;
+    // Enter clears the selection if it is balanced, Escape resets it. They
+    // work on the selection checkboxes, so the list can be used with the
+    // keyboard alone, but not in other input fields, on links and buttons,
+    // or while a dialog or popup is open (Escape closes those).
+    $(document).on('keydown', function(event) {
+      if (event.key !== 'Enter' && event.key !== 'Escape') return;
+      if (event.isDefaultPrevented() || event.altKey || event.ctrlKey || event.metaKey) return;
+
+      var $target = $(event.target);
+      if ($target.closest('.ui-dialog, .ui-autocomplete').length || $('.ui-dialog:visible').length) return;
+      if (!$target.is('.clearing_select, #clearing_select_all_visible')
+          && $target.is('input, select, textarea, button, a, [contenteditable]')) return;
+
+      event.preventDefault();
       if (event.key === 'Enter')  ns.create_cleared_group();
       if (event.key === 'Escape') ns.deselect_all();
     });
