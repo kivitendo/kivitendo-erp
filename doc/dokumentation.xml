@@ -5226,12 +5226,11 @@ insettings.tex</programlisting>
         erneut gebucht wird, bleibt die Ausziffergruppe bestehen.</para>
 
         <para>Die Buchungen des Jahresabschlusses (SB- und EB-Buchungen)
-        erscheinen ebenfalls in der Liste. Hat das Konto zum Jahresende
-        einen Saldo, gleichen sich die SB-Buchung des alten und die
-        EB-Buchung des neuen Jahres aus und lassen sich zusammen
-        ausziffern. Die offenen Buchungen aus dem alten Jahr werden davon
-        unabhängig gegen die passenden Buchungen des neuen Jahres
-        ausgeziffert.</para>
+        erscheinen nicht in der Liste. Sie tragen nur den Saldo ins neue
+        Jahr und gleichen sich gegenseitig aus. Die offenen Buchungen aus
+        dem alten Jahr werden direkt gegen die passenden Buchungen des
+        neuen Jahres ausgeziffert. Das Kontenblatt blendet die
+        EB-Buchungen ebenso aus.</para>
       </sect2>
     </sect1>
 

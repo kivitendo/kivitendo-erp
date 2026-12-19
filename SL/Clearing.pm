@@ -125,6 +125,11 @@ sub load_chart_transactions {
     $WHERE .= ' and cl.cleared_group_id is null ';
   };
 
+  # The closing (cb) and opening (ob) bookings of the year-end closing only
+  # carry the balance into the next year. They cancel each other out and
+  # aren't bookings that need a counterpart, so they are left out.
+  $WHERE .= ' and not coalesce(a.ob_transaction, false) and not coalesce(a.cb_transaction, false) ';
+
   if ( $params{"fromdate"} && ref($params{"fromdate"}) eq 'DateTime' ) {
     push(@sql_params, delete $params{"fromdate"});
     $WHERE .= ' and a.transdate >= ? '
@@ -189,7 +194,7 @@ select a.acc_trans_id,
        left join employee e on (coalesce(gl.employee_id, ar.employee_id, ap.employee_id) = e.id)
        left join cleared cl on (cl.acc_trans_id = a.acc_trans_id)
        left join lateral (
-                           select string_agg(chart.accno, ', ' ) as accnos
+                           select string_agg(distinct chart.accno, ', ' order by chart.accno) as accnos
                              from acc_trans
                                   left join chart on (chart.id = acc_trans.chart_id)
                             where trans_id = a.trans_id and acc_trans_id != a.acc_trans_id
@@ -320,6 +325,10 @@ are more, the newest ones are left out.
 
 =back
 
+The bookings of the year-end closing (C<ob_transaction>, C<cb_transaction>)
+are never returned. They only carry the balance into the next year and
+cancel each other out.
+
 Dies if neither C<chart_id> nor C<cleared_group_id> is given.
 
 Each entry contains:
@@ -349,7 +358,8 @@ invoice number
 =item * C<cleared>, C<cleared_group_id>
 
 =item * C<gegen_chart_accnos> - comma separated account numbers of the
-other bookings of the same record with the opposite sign (contra charts)
+other bookings of the same record with the opposite sign (contra charts),
+each once and sorted
 
 =back
 
@@ -398,14 +408,6 @@ without posting the record again
 General ledger transactions with cleared bookings can't be posted again,
 cancelled or deleted in the general ledger form until the clearing has been
 undone.
-
-=head1 BUGS
-
-The bookings of the year-end closing (C<ob_transaction>,
-C<cb_transaction>) are returned like all other bookings.
-
-If a record books the same contra chart more than once, its account number
-appears more than once in C<gegen_chart_accnos>.
 
 =head1 AUTHOR
 

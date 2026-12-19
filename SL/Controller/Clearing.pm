@@ -395,9 +395,6 @@ that can't be parsed are collected in L</invalid_dates> instead of dying.
 
 =head1 BUGS
 
-The bookings of the year-end closing (C<ob_transaction>,
-C<cb_transaction>) are listed like all other bookings.
-
 Links to invoices always lead to the classic invoice forms
 (F<is.pl>/F<ir.pl>).
 

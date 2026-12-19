@@ -145,6 +145,30 @@ is($credit_booking->{credit} * 1,         25,            'load_chart_transaction
 is($credit_booking->{debit},              undef,         'load_chart_transactions: no debit for a credit booking');
 is($credit_booking->{gegen_chart_accnos}, $bank->accno,  'load_chart_transactions: contra chart');
 
+# a contra chart booked more than once is listed once, contra charts are sorted
+SL::DB::GLTransaction->new(
+  taxincluded => 1,
+  reference   => 'contra',
+  description => '1',
+  transdate   => $day->clone->add(days => 3),
+)->add_chart_booking(chart => $durchlaufende_posten, credit => 100, tax_id => $tax_0->id,
+)->add_chart_booking(chart => $cash,                 debit  =>  40, tax_id => $tax_0->id,
+)->add_chart_booking(chart => $bank,                 debit  =>  30, tax_id => $tax_0->id,
+)->add_chart_booking(chart => $cash,                 debit  =>  30, tax_id => $tax_0->id,
+)->post;
+my ($contra_booking) = grep { $_->{reference} eq 'contra' } @{ SL::Clearing::load_chart_transactions({ chart_id => $durchlaufende_posten->id }) };
+is($contra_booking->{gegen_chart_accnos}, join(', ', sort($cash->accno, $bank->accno)), 'load_chart_transactions: each contra chart once, sorted');
+SL::DB::Manager::GLTransaction->find_by(reference => 'contra')->delete;
+
+# bookings of the year-end closing are left out
+quick_gl($durchlaufende_posten, 77, $bank, 77, "year end ob", $day->clone->add(days => 4));
+quick_gl($durchlaufende_posten, 78, $bank, 78, "year end cb", $day->clone->add(days => 4));
+$dbh->do('UPDATE acc_trans SET ob_transaction = TRUE WHERE trans_id = (SELECT id FROM gl WHERE reference = ?)', undef, 'year end ob');
+$dbh->do('UPDATE acc_trans SET cb_transaction = TRUE WHERE trans_id = (SELECT id FROM gl WHERE reference = ?)', undef, 'year end cb');
+my @year_end = grep { $_->{reference} =~ m/^year end/ } @{ SL::Clearing::load_chart_transactions({ chart_id => $durchlaufende_posten->id, load_cleared => 1 }) };
+is(scalar @year_end, 0, 'load_chart_transactions: bookings of the year-end closing are left out');
+SL::DB::Manager::GLTransaction->find_by(reference => $_)->delete for 'year end ob', 'year end cb';
+
 my ($cg_load) = create_cleared_for_chart_and_reference($durchlaufende_posten, "load 1");
 
 $loaded = SL::Clearing::load_chart_transactions({ chart_id => $durchlaufende_posten->id });
