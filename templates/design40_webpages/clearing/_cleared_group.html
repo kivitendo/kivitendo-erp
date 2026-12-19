@@ -29,7 +29,7 @@
     [%- FOREACH booking = bookings %]
       <tr class="listrow">
         <td>[% HTML.escape(booking.transdate_formatted) %]</td>
-        <td><a href="[% HTML.escape(booking.record_url) %]" target="_blank">[% HTML.escape(booking.reference) %]</a></td>
+        <td>[% booking.record_link %]</td>
         <td class="numeric">[% IF booking.debit %][% LxERP.format_amount(booking.debit, 2) %][% END %]</td>
         <td class="numeric">[% IF booking.credit %][% LxERP.format_amount(booking.credit, 2) %][% END %]</td>
         <td>[% HTML.escape(booking.gegen_chart_accnos) %]</td>

@@ -9,11 +9,15 @@ use SL::Helper::DateTime;
 use SL::DB::Chart;
 use SL::DB::ClearedGroup;
 use SL::DB::Department;
+use SL::DB::GLTransaction;
+use SL::DB::Invoice;
+use SL::DB::PurchaseInvoice;
 use SL::DBUtils qw(selectall_array_query);
 use SL::Helper::Flash qw(flash);
 use SL::Locale::String qw(t8);
+use SL::Presenter::EscapedText qw(escape);
 
-use List::MoreUtils qw(any);
+use List::MoreUtils qw(any uniq);
 
 use Rose::Object::MakeMethods::Generic (
   'scalar'                => [ qw(chart fromdate todate project_id department_id load_cleared) ],
@@ -206,11 +210,7 @@ sub invalid_date_messages {
 sub prepare_bookings {
   my ($self, $bookings) = @_;
 
-  my %scripts = (
-    gl => [ 'gl.pl', 'gl.pl' ],
-    ar => [ 'ar.pl', 'is.pl' ],
-    ap => [ 'ap.pl', 'ir.pl' ],
-  );
+  my $records = $self->load_records($bookings);
 
   my %sums = (debit => 0, credit => 0);
   foreach my $booking (@$bookings) {
@@ -218,7 +218,11 @@ sub prepare_bookings {
     my $transdate                   = $::locale->parse_date_to_object($booking->{transdate});
     $booking->{transdate_formatted} = $transdate->to_kivitendo;
     $booking->{transdate_iso}       = $transdate->ymd;
-    $booking->{record_url}          = $scripts{ $booking->{record_type} }->[ $booking->{invoice} ? 1 : 0 ] . '?action=edit&id=' . $booking->{trans_id};
+
+    # the records' presenters build the links, so they lead to the same
+    # forms as everywhere else (e.g. the new invoice form if it's enabled)
+    my $record              = $records->{ $booking->{record_type} }->{ $booking->{trans_id} };
+    $booking->{record_link} = $record ? $record->presenter->show(target => '_blank') : escape($booking->{reference});
 
     $sums{debit}  += $booking->{debit}  // 0;
     $sums{credit} += $booking->{credit} // 0;
@@ -226,6 +230,28 @@ sub prepare_bookings {
   $sums{balance} = $sums{credit} - $sums{debit};
 
   return \%sums;
+}
+
+# the records of the bookings as objects, by record type and id
+sub load_records {
+  my ($self, $bookings) = @_;
+
+  my %managers = (
+    gl => 'SL::DB::Manager::GLTransaction',
+    ar => 'SL::DB::Manager::Invoice',
+    ap => 'SL::DB::Manager::PurchaseInvoice',
+  );
+
+  my %ids;
+  push @{ $ids{ $_->{record_type} } }, $_->{trans_id} for @$bookings;
+
+  my %records;
+  foreach my $type (grep { $managers{$_} } keys %ids) {
+    my @ids         = uniq @{ $ids{$type} };
+    $records{$type} = { map { ($_->id => $_) } @{ $managers{$type}->get_all(where => [ id => \@ids ]) } };
+  }
+
+  return \%records;
 }
 
 sub load_cleared_group {
@@ -391,12 +417,19 @@ L</parse_filter>.
 Reads the chart and the filters from C<$::form> into the controller. Dates
 that can't be parsed are collected in L</invalid_dates> instead of dying.
 
+=item C<prepare_bookings $bookings>
+
+Adds the formatted date and the link to the record to each booking and
+returns the sums of the bookings. The links are rendered by the records'
+presenters (e.g. L<SL::Presenter::Invoice>), so they lead to the same forms
+as elsewhere, e.g. to the new invoice form if it's enabled.
+
+=item C<load_records $bookings>
+
+Returns the records of the bookings as objects in a hash ref by record type
+(C<gl>, C<ar>, C<ap>) and id, with one query per record type.
+
 =back
-
-=head1 BUGS
-
-Links to invoices always lead to the classic invoice forms
-(F<is.pl>/F<ir.pl>).
 
 =head1 AUTHOR
 

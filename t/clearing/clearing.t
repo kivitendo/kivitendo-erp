@@ -12,6 +12,7 @@ use SL::DB::Cleared;
 use SL::DB::ClearedGroup;
 
 use SL::DBUtils qw(selectall_hashref_query selectall_array_query);
+use SL::Dev::Record qw(create_sales_invoice create_ap_transaction);
 use SL::Clearing;
 use SL::Controller::Clearing;
 use SL::Helper::Flash;
@@ -231,6 +232,28 @@ is_deeply(flashes($controller), [ [ 'error', text_of('The date #1 is invalid.', 
 
 ($controller) = run_action('action_list', filter => { chart_id => $durchlaufende_posten->id });
 is_deeply(flashes($controller), [], 'list: no flash for a valid filter');
+my $ctrl_gl_id = SL::DB::Manager::GLTransaction->find_by(reference => 'ctrl 2')->id;
+like(list_html($controller), qr{<a [^>]*href="gl\.pl\?action=edit&amp;id=$ctrl_gl_id"[^>]*>ctrl 2</a>}, 'list: link to the record built by its presenter');
+like(list_html($controller), qr{<a [^>]*target="_blank"[^>]*>ctrl 2</a>}, 'list: records open in a new tab');
+
+# invoices and AP transactions are linked by their presenters, too
+my $sales_invoice  = create_sales_invoice();
+my $ap_transaction = create_ap_transaction();
+my $record_link    = sub {
+  my ($record_type, $record) = @_;
+  my $booking = { record_type => $record_type, trans_id => $record->id, transdate => $day->to_kivitendo, reference => 'x' };
+  SL::Controller::Clearing->new->prepare_bookings([ $booking ]);
+  return $booking->{record_link};
+};
+like($record_link->(ar => $sales_invoice),  qr{href="is\.pl\?action=edit&amp;type=invoice&amp;id=@{[ $sales_invoice->id ]}"},  'list: link to a sales invoice');
+like($record_link->(ap => $ap_transaction), qr{href="ap\.pl\?action=edit&amp;type=invoice&amp;id=@{[ $ap_transaction->id ]}"}, 'list: link to an AP transaction');
+{
+  my $instance_data = $::instance_conf->data;
+  local $instance_data->{feature_experimental_invoice} = 1;
+  like($record_link->(ar => $sales_invoice), qr{href="controller\.pl\?action=Invoice/edit&amp;type=invoice&amp;id=@{[ $sales_invoice->id ]}"}, 'list: link to the new invoice form if it is enabled');
+}
+is("" . $record_link->(gl => SL::DB::GLTransaction->new(id => 999999999)), 'x', 'list: reference without link if the record does not exist');
+clear_up_records();
 is(listed_rows($controller), 3, 'list: all uncleared bookings are listed');
 ok(has_action($controller, 'run', 'kivi.Clearing.init_list'), 'list: the list is initialized in the browser');
 
@@ -353,18 +376,28 @@ sub has_action {
   return 0;
 }
 
-sub listed_rows {
+sub list_html {
   my ($controller) = @_;
   my ($html) = map { $_->[2] } grep { $_->[0] eq 'html' && $_->[1] eq '#clearing_list' } @{ $controller->js->to_array };
-  return scalar(() = ($html // '') =~ m/<tr class="listrow"/g);
+  return $html // '';
+}
+
+sub listed_rows {
+  my ($controller) = @_;
+  return scalar(() = list_html($controller) =~ m/<tr class="listrow"/g);
 }
 
 sub clear_up_bookings {
   "SL::DB::Manager::${_}"->delete_all(all => 1) for qw( ClearedGroup AccTransaction GLTransaction);
 }
 
+sub clear_up_records {
+  "SL::DB::Manager::${_}"->delete_all(all => 1) for qw(InvoiceItem Invoice PurchaseInvoice Part Customer Vendor);
+}
+
 sub clear_up {
   clear_up_bookings();
+  clear_up_records();
   foreach my $chart (@clearing_charts) {
     next unless defined $orig_clearing{$chart->id};
     $chart->clearing($orig_clearing{$chart->id});

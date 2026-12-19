@@ -5079,12 +5079,12 @@ insettings.tex</programlisting>
 
         <para>Die Liste zeigt je Buchung das Buchungsdatum, die Referenz
         (Belegnummer oder Referenz der Dialogbuchung, als Link auf den
-        Beleg), den Betrag im Soll oder Haben, die Gegenkonten (die Konten
-        der anderen Seite desselben Belegs), den Bearbeiter, das Projekt
-        und ob die Buchung ausgeziffert ist. Ein Klick auf einen
-        Spaltenkopf sortiert die Liste, ein zweiter Klick kehrt die
-        Reihenfolge um. Soll und Haben sortieren beide nach dem Betrag
-        ohne Vorzeichen.</para>
+        Beleg, der in einem neuen Tab öffnet), den Betrag im Soll oder
+        Haben, die Gegenkonten (die Konten der anderen Seite desselben
+        Belegs), den Bearbeiter, das Projekt und ob die Buchung
+        ausgeziffert ist. Ein Klick auf einen Spaltenkopf sortiert die
+        Liste, ein zweiter Klick kehrt die Reihenfolge um. Soll und
+        Haben sortieren beide nach dem Betrag ohne Vorzeichen.</para>
 
         <para>Unter der Liste stehen drei Summenzeilen mit Anzahl, Soll,
         Haben und Saldo: für alle geladenen Buchungen, für die gerade
