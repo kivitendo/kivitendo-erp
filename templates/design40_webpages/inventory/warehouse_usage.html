@@ -2,6 +2,7 @@
 [% USE L %]
 [% USE HTML %]
 [% USE LxERP %]
+[% USE P %]
 [% WAREHOUSE_FILTER = 1 %]
 [% PROCESS 'common/select_warehouse_bin.html' %]
 
@@ -20,7 +21,7 @@
     <th></th>
     <th>[% 'Year' | $T8 %]</th>
     <td colspan="2">
-      <input type="text" name=year title="[% 'YYYY' | $T8 %]" value="[% year %]" class="wi-smallest initial_focus" oninput='set_from_to(duetyp.value, this.value)'>
+      <input type="text" name=year title="[% 'YYYY' | $T8 %]" value="[% year %]" class="wi-small initial_focus" oninput='set_from_to(duetyp.value, this.value)'>
     </td>
   </tr>
   <tr>
@@ -113,6 +114,25 @@
   </tbody>
 </table>
 
+</div>
+
+<div class="wrapper form-addition control-panel">
+  <h3>[% 'Include in Report' | $T8 %]</h3>
+  <div class="list col">
+    <h4>[% 'Type' | $T8 %]</h4>
+    <div>
+      [% P.checkbox_tag('l_into_bin', label=LxERP.t8('Into bin'), value='Y', checked=1) %]
+    </div>
+    <div>
+      [% P.checkbox_tag('l_from_bin', label=LxERP.t8('From bin'), value='Y', checked=1) %]
+    </div>
+    <div>
+      [% P.checkbox_tag('l_usage_without', label=LxERP.t8('UsageWithout'), value='Y', checked=1) %]
+    </div>
+    <div>
+      [% P.checkbox_tag('l_onhand', label=LxERP.t8('Onhand'), value='Y', checked=0) %]
+    </div>
+  </div>
 </div>
 
 </form>
