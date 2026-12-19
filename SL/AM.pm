@@ -254,7 +254,7 @@ sub _save_account {
                   conv_i($form->{new_chart_id}),
                   conv_date($form->{valid_from}),
                   ($form->{datevautomatik} eq 'T') ? 'true':'false',
-                  ($form->{clearing} == 1) ? 'true':'false',
+                  $form->{clearing} ? 'true' : 'false',
                   $form->{invalid} ? 'true' : 'false',
                 $form->{id},
     );
