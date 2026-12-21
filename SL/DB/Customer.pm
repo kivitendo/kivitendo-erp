@@ -172,4 +172,11 @@ sub creditremaining {
   return $creditremaining;
 }
 
+sub get_available_zugferd_creation_options {
+  my ($self_or_class) = @_;
+
+  my $creation_options_column = first { 'create_zugferd_invoices' eq $_->name } @{$self_or_class->meta->columns};
+  return $creation_options_column->check_in;
+}
+
 1;
