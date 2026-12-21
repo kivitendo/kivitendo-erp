@@ -56,7 +56,7 @@ __PACKAGE__->meta->columns(
   contactnumber                                     => { type => 'text' },
   create_part_if_not_found                          => { type => 'boolean', default => 'false' },
   create_qrbill_invoices                            => { type => 'integer' },
-  create_zugferd_invoices                           => { type => 'integer' },
+  create_zugferd_invoices                           => { type => 'enum', check_in => [ 'dont_create', 'factur_x_en16931', 'factur_x_extended', 'factur_x_extended_test_mode', 'xrechnung' ], db_type => 'zugferd_profiles_type', not_null => 1 },
   currency_id                                       => { type => 'integer', not_null => 1 },
   customer_hourly_rate                              => { type => 'numeric', precision => 8, scale => 2 },
   customer_projects_only_in_sales                   => { type => 'boolean', default => 'false', not_null => 1 },
