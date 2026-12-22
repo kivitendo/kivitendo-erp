@@ -43,12 +43,7 @@ sub create_pdf_a_print_options {
   $timestamp    =~ s{(..)$}{:$1};
 
   my $zugferd_xmp_data = $params{zugferd_xmp_data};
-  $zugferd_xmp_data ||= {
-        conformance_level  => 'EXTENDED',
-        document_file_name => 'factur-x.xml',
-        document_type      => 'INVOICE',
-        version            => '1.0',
-  };
+  croak "param zugferd_xmp_data is needed" if !$zugferd_xmp_data;
 
   return {
     version                => '3b',
