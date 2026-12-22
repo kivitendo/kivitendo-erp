@@ -165,7 +165,6 @@ sub action_usage {
   $report->set_sort_indicator($form->{sort}, $form->{order});
   $report->set_options('output_format'        => 'HTML',
                        'controller_class'     => 'Inventory',
-                       #'title'                => $form->{title},
 #                      'html_template'        => 'inventory/usage_report',
                        'attachment_basename'  => strftime($locale->text('warehouse_usage_list') . '_%Y%m%d', localtime time));
   $report->set_options_from_form;
