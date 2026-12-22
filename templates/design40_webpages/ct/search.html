@@ -114,7 +114,7 @@
       [% IF IS_CUSTOMER %]
          <tr>
            <th>[% LxERP.t8("Factur-X/ZUGFeRD settings") %]</th>
-           <td>[% L.select_tag('create_zugferd_invoices', ZUGFERD_SETTINGS, with_empty = 1) %]</td>
+           <td>[% L.select_tag('create_zugferd_invoices', ZUGFERD_SETTINGS, with_empty = 1, value_key='value', title_key='title') %]</td>
          </tr>
       [% END %]
       [% IF IS_CUSTOMER && ALL_SALESMEN.size %]

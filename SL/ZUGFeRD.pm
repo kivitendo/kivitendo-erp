@@ -35,14 +35,29 @@ our @customer_settings = (
   [ PROFILE_XRECHNUNG()        * 2 + 2, t8('Create with profile \'XRechnung 3.0\' (test mode)')                         ],
 );
 
+our %profile_names_by_option = (
+  dont_create                 => t8('Do not create Factur-X/ZUGFeRD invoices'),
+  factur_x_en16931            => 'Factur-X 1.01.06/ZUGFeRD 2.2 EN16931',
+  factur_x_extended           => 'Factur-X 1.01.06/ZUGFeRD 2.2 extended',
+  factur_x_extended_test_mode => 'Factur-X 1.01.06/ZUGFeRD 2.2 extended (test mode)',
+  xrechnung                   => 'XRechnung 3.0',
+);
+
+our %profile_by_option = (
+  factur_x_en16931            => {profile => PROFILE_FACTURX_EN16931(),  test_mode => 0},
+  factur_x_extended           => {profile => PROFILE_FACTURX_EXTENDED(), test_mode => 0},
+  factur_x_extended_test_mode => {profile => PROFILE_FACTURX_EXTENDED(), test_mode => 1},
+  xrechnung                   => {profile => PROFILE_XRECHNUNG(),        test_mode => 0},
+);
+
 sub convert_customer_setting {
   my ($class, $customer_setting) = @_;
 
-  return () if ($customer_setting <= 0) || ($customer_setting >= scalar(@customer_settings));
+  return () if ($customer_setting eq 'dont_create') || !$profile_by_option{$customer_setting};
 
   return (
-    profile   => int(($customer_setting - 1) / 2),
-    test_mode => ($customer_setting - 1) % 2,
+    profile   => $profile_by_option{$customer_setting}->{profile},
+    test_mode => $profile_by_option{$customer_setting}->{test_mode},
   );
 }
 
