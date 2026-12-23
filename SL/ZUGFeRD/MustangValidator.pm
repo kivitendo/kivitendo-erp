@@ -4,12 +4,14 @@ use strict;
 
 use Cwd;
 use File::Spec;
+use File::Temp ();
 use IPC::Run qw();
 use Params::Validate qw(validate_pos SCALAR BOOLEAN);
 use XML::LibXML;
 
 use SL::Locale::String qw(t8);
 use SL::SessionFile;
+use SL::System::Process;
 
 use constant RES_OK              => 0;
 use constant RES_INVALID         => 1;
