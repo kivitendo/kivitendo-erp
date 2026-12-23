@@ -3,6 +3,8 @@ package SL::DB::Default;
 use strict;
 
 use Carp;
+use List::Util qw(first);
+
 use SL::DB::MetaSetup::Default;
 
 __PACKAGE__->meta->initialize;
@@ -32,6 +34,13 @@ sub address {
   my $zipcode_city = join ' ', grep { $_ } ($self->address_zipcode, $self->address_city);
 
   return join "\n", grep { $_ } ($self->address_street1, $self->address_street2, $zipcode_city, $self->address_country->description_localized($::myconfig{countrycode}));
+}
+
+sub get_available_zugferd_creation_options {
+  my ($self_or_class) = @_;
+
+  my $creation_options_column = first { 'create_zugferd_invoices' eq $_->name } @{$self_or_class->meta->columns};
+  return $creation_options_column->check_in;
 }
 
 1;

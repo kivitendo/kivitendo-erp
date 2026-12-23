@@ -315,7 +315,8 @@
         <td>[% L.input_tag_trim("cv.hourly_rate_as_number", SELF.cv.hourly_rate_as_number, class='wi-small numeric') %]</td>
       <tr>
         <th>[% LxERP.t8("Create sales invoices with Factur-X/ZUGFeRD data") %]</th>
-        <td class='wi-wider'>[% L.select_tag("cv.create_zugferd_invoices", SELF.zugferd_settings, default=SELF.cv.create_zugferd_invoices) %]</td>
+        <td class='wi-wider'>[% L.select_tag("cv.create_zugferd_invoices", SELF.zugferd_settings, default=SELF.cv.create_zugferd_invoices,
+                                             value_key='value', title_key='title') %]</td>
       </tr>
     [% END %]
   </tbody>

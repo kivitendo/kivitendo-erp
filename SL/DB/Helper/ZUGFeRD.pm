@@ -30,25 +30,6 @@ use Template;
 use XML::Writer;
 use Params::Validate qw(:all);
 
-my %standards_ids = (
-  PROFILE_FACTURX_EN16931()  => 'urn:cen.eu:en16931:2017',
-  PROFILE_FACTURX_EXTENDED() => 'urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended',
-  PROFILE_XRECHNUNG()        => 'urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0',
-);
-
-my %conformance_levels = (
-  PROFILE_FACTURX_EN16931()  => 'EN 16931',
-  PROFILE_FACTURX_EXTENDED() => 'EXTENDED',
-  PROFILE_XRECHNUNG()        => 'XRECHNUNG',
-);
-
-my %document_file_names =
-(
-  PROFILE_FACTURX_EN16931()  => 'factur-x.xml',
-  PROFILE_FACTURX_EXTENDED() => 'factur-x.xml',
-  PROFILE_XRECHNUNG()        => 'xrechnung.xml',
-);
-
 sub _is_profile {
   my ($self, @profiles) = @_;
   return any { $self->{_zugferd}->{profile} == $_ } @profiles;
@@ -671,7 +652,7 @@ sub _exchanged_document_context {
   #   <rsm:ExchangedDocumentContext>
   $params{xml}->startTag("rsm:ExchangedDocumentContext");
 
-  if ($self->{_zugferd}->{test_mode}) {
+  if ($self->{_zugferd}{test_mode}) {
     $params{xml}->startTag("ram:TestIndicator");
     $params{xml}->dataElement("udt:Indicator", "true");
     $params{xml}->endTag;
@@ -687,7 +668,7 @@ sub _exchanged_document_context {
   $params{xml}->endTag;
 
   $params{xml}->startTag("ram:GuidelineSpecifiedDocumentContextParameter");
-  $params{xml}->dataElement("ram:ID", $standards_ids{ $self->{_zugferd}->{profile} });
+  $params{xml}->dataElement("ram:ID", $self->{_zugferd}{standards_id});
   $params{xml}->endTag;
   $params{xml}->endTag;
   #   </rsm:ExchangedDocumentContext>
@@ -1013,10 +994,12 @@ sub _supply_chain_trade_transaction {
 
 sub create_zugferd_data {
   my ($self)        = @_;
-  $self->{_zugferd} = { SL::ZUGFeRD->convert_customer_setting($self->customer->create_zugferd_invoices_for_this_customer) };
 
-  if (!$standards_ids{ $self->{_zugferd}->{profile} }) {
-    croak "Profile '" . $self->{_zugferd}->{profile} . "' is not supported";
+  my $customer_setting = $self->customer->create_zugferd_invoices_for_this_customer;
+  $self->{_zugferd}    = SL::ZUGFeRD->convert_customer_setting($customer_setting);
+
+  if (!$self->{_zugferd}) {
+    croak "Profile for customer setting '" . $customer_setting . "' is not supported";
   }
 
   my $output        = '';
@@ -1055,8 +1038,8 @@ sub create_zugferd_xmp_data {
   my ($self) = @_;
 
   return {
-    conformance_level  => $conformance_levels { $self->{_zugferd}->{profile} },
-    document_file_name => $document_file_names{ $self->{_zugferd}->{profile} },
+    conformance_level  => $self->{_zugferd}{conformance_level},
+    document_file_name => $self->{_zugferd}{document_file_name},
     document_type      => 'INVOICE',
     version            => '1.0',
   };

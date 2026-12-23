@@ -274,8 +274,12 @@ sub search {
   }
 
   if (($form->{create_zugferd_invoices} // '') ne '') {
-    $where .= qq| AND (ct.create_zugferd_invoices = ?)|;
-    push @values, $form->{create_zugferd_invoices};
+    if ($form->{create_zugferd_invoices} eq 'follow_client_config') {
+      $where .= qq| AND (ct.create_zugferd_invoices IS NULL)|;
+    } else {
+      $where .= qq| AND (ct.create_zugferd_invoices = ?)|;
+      push @values, $form->{create_zugferd_invoices};
+    }
   }
 
   if ($form->{all_phonenumbers}) {

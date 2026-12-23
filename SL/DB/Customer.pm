@@ -131,9 +131,9 @@ sub create_zugferd_invoices_for_this_customer {
 
   die 'not an accessor' if @_ > 1;
 
-  no warnings 'once';
-  return $::instance_conf->get_create_zugferd_invoices if $self->create_zugferd_invoices == -1;
-  return $self->create_zugferd_invoices;
+  my $create_zugferd_invoices = $self->create_zugferd_invoices || $::instance_conf->get_create_zugferd_invoices;
+  return if $create_zugferd_invoices eq 'dont_create';
+  return $create_zugferd_invoices;
 }
 
 sub default_billing_address {
@@ -170,6 +170,13 @@ sub creditremaining {
   }
 
   return $creditremaining;
+}
+
+sub get_available_zugferd_creation_options {
+  my ($self_or_class) = @_;
+
+  my $creation_options_column = first { 'create_zugferd_invoices' eq $_->name } @{$self_or_class->meta->columns};
+  return $creation_options_column->check_in;
 }
 
 1;

@@ -68,7 +68,7 @@ my $customer = new_customer(
   zipcode                 => '44791',
   taxzone_id              => $taxzone->id,
   c_vendor_routing_id     => '05911-12003-47',
-  create_zugferd_invoices => 2,
+  create_zugferd_invoices => 'factur_x_extended_test_mode',
   invoice_mail            => 'customer@localhost',
 )->save;
 
@@ -166,7 +166,8 @@ is($res->{invoice_xml}->{_metadata}->{tax_total}, $tax_sum, "tax total equals su
 my $language1 = SL::DB::Language->new(description => 'English', iso_639_1_language_code => 'en')->save;
 my $language2 = SL::DB::Language->new(description => 'German',  iso_639_1_language_code => 'de')->save;
 
-$invoice->customer->create_zugferd_invoices(SL::ZUGFeRD::PROFILE_FACTURX_EXTENDED() * 2 + 1); #Factur-X 1.01.06/ZUGFeRD 2.2 extended
+# Factur-X 1.01.06/ZUGFeRD 2.2 extended (test mode)
+$invoice->customer->create_zugferd_invoices('factur_x_extended_test_mode');
 $invoice->customer->save;
 
 $invoice->language(undef);
@@ -192,7 +193,8 @@ is($xml =~ m{<ram:LanguageID>deu</ram:LanguageID>}, 1, "ram:LanguageID is deu");
 
 
 
-$invoice->customer->create_zugferd_invoices(SL::ZUGFeRD::PROFILE_XRECHNUNG() * 2 + 1); # XRechnung 3.0
+# XRechnung 3.0
+$invoice->customer->create_zugferd_invoices('xrechnung');
 $invoice->customer->save;
 
 # some salesperson info fields are mandatory for XRechnung
@@ -212,7 +214,7 @@ is($xml =~ m{<ram:LanguageID>.*</ram:LanguageID>}, '', "ram:LanguageID is not co
 
 
 # Factur-X 1.01.06/ZUGFeRD 2.2 EN 16931
-$invoice->customer->create_zugferd_invoices(SL::ZUGFeRD::PROFILE_FACTURX_EN16931() * 2 + 1);
+$invoice->customer->create_zugferd_invoices('factur_x_en16931');
 $invoice->customer->save;
 
 $invoice->language($language1);

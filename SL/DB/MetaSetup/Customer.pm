@@ -23,7 +23,7 @@ __PACKAGE__->meta->columns(
   contact                   => { type => 'text' },
   contact_origin            => { type => 'text' },
   country_id                => { type => 'integer', not_null => 1 },
-  create_zugferd_invoices   => { type => 'integer', default => '-1', not_null => 1 },
+  create_zugferd_invoices   => { type => 'enum', check_in => [ 'dont_create', 'factur_x_en16931', 'factur_x_extended', 'factur_x_extended_test_mode', 'xrechnung' ], db_type => 'zugferd_profiles_type' },
   creditlimit               => { type => 'numeric', default => '0', precision => 15, scale => 5 },
   currency_id               => { type => 'integer', not_null => 1 },
   customernumber            => { type => 'text' },

@@ -46,6 +46,7 @@
 # $locale->text('Vendor deleted!')
 # $locale->text('Cannot delete vendor!')
 
+use List::Util qw(first);
 use POSIX qw(strftime);
 
 use SL::CT;
@@ -53,6 +54,7 @@ use SL::CTI;
 use SL::CVar;
 use SL::Request qw(flatten);
 use SL::DB::Business;
+use SL::DB::Customer;
 use SL::DB::Default;
 use SL::DB::DeliveryTerm;
 use SL::DB::Manager::PaymentTerm;
@@ -71,8 +73,9 @@ use strict;
 # end of main
 
 sub _zugferd_settings {
-  return ([ -1, $::locale->text('Use settings from client configuration') ],
-          @SL::ZUGFeRD::customer_settings);
+  [       {title => t8('Use settings from client configuration'), value => 'follow_client_config'},
+      map { {title => $SL::ZUGFeRD::profile_by_type{$_}{title},   value => $_   } }
+      @{SL::DB::Customer->get_available_zugferd_creation_options} ]
 }
 
 sub search {
@@ -100,7 +103,7 @@ sub search {
 
   $form->{title}    = $form->{IS_CUSTOMER} ? $locale->text('Customers') : $locale->text('Vendors');
 
-  $form->{ZUGFERD_SETTINGS} = [ _zugferd_settings() ];
+  $form->{ZUGFERD_SETTINGS} = _zugferd_settings();
 
   setup_ct_search_action_bar();
 
@@ -156,8 +159,9 @@ sub list_names {
     );
   }
 
-  my %zugferd_settings_map = map { $_->[0] => $_ } _zugferd_settings();
-  my $zugferd_filter       = $form->{create_zugferd_invoices} eq '' ? undef : $zugferd_settings_map{$form->{create_zugferd_invoices}}->[1];
+  my $zugferd_filter = $form->{create_zugferd_invoices} eq ''
+                     ? undef
+                     : (first { $form->{create_zugferd_invoices} eq $_->{value} } @{_zugferd_settings()})->{title};
 
   push @options, $locale->text('Name')                               . " : $form->{name}"                  if $form->{name};
   push @options, $locale->text('Department') . ' 1'                  . " : $form->{department_1}"          if $form->{department_1};
