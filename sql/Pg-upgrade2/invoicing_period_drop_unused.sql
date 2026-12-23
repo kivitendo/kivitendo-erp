@@ -1,5 +1,5 @@
 -- @tag: invoicing_period_drop_unused
--- @description: Abrechnungszeitraum als Intervall statt Zeitpunkt Leistungsdatum
+-- @description: Unbenutzten Abrechnungszeitraum bei Auftragspositionen entfernen
 -- @depends: release_4_1_0
 
 
