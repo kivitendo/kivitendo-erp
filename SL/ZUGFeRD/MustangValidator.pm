@@ -170,14 +170,14 @@ sub _parse_report {
   }
 
   my $valid = !@errors;
-  my @summaries = $dom->findnodes('//validation/summary');
-  if (@summaries) {
-    for my $summary (@summaries) {
-      my $status = $summary->getAttribute('status') // '';
-      if ($status ne 'valid') {
-        $valid = 0;
-        last;
-      }
+  my @summaries = $dom->findnodes('/validation/summary');
+  return unless @summaries;
+
+  for my $summary (@summaries) {
+    my $status = $summary->getAttribute('status') // '';
+    if ($status ne 'valid') {
+      $valid = 0;
+      last;
     }
   }
 
