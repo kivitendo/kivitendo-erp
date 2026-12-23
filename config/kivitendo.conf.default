@@ -213,6 +213,11 @@ html2ps = html2ps
 ghostscript = gs
 # Location of the program to create PDFs from TeX documents
 latex = latexmk --pdflatex
+# Java runtime used by the mustangproject validator
+java = java
+# Location of the mustangproject validator jar (absolute path).
+# Leave empty to disable ZUGFeRD validation via the validator.
+mustang_jar =
 # Location of the Python interpreter to use when converting from
 # OpenDocument to PDF. Some distributions compile UNO support only
 # into binaries located in different locations than the main Python
