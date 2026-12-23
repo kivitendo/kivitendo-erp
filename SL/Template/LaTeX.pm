@@ -77,9 +77,21 @@ sub _lb_to_space {
   return $vspace x (length($to_replace) / length($html_replace{'<br>'}));
 }
 
+# Markup can reach the templates in two forms: as actual tags ("<b>") or
+# HTML-escaped ("&lt;b&gt;"), the latter being what editors store when markup
+# was typed as plain text. Both have to produce the same output, as escaping
+# the decoded tags would print them literally.
+my %markup_tag_names;
+foreach my $tag (keys %html_replace) {
+  $markup_tag_names{$1} = 1 if $tag =~ m{^</?([a-z]+)};
+}
+
+my $escaped_markup_re = qr{ &lt; (/?) \s* (@{[ join '|', sort keys %markup_tag_names ]}) \s* (/?) &gt; }ix;
+
 sub _format_html {
   my ($self, $content, %params) = @_;
 
+  $content =~ s{$escaped_markup_re}{'<' . $1 . $2 . ($3 ? '/' : '') . '>'}ge;
   $content =~ s{ \r+ }{}gx;
   $content =~ s{ \n+ }{ }gx;
   $content =~ s{ (?:\&nbsp;|\s)+ }{ }gx;
