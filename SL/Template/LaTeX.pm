@@ -127,13 +127,15 @@ sub new {
 sub format_string {
   my ($self, $content, $variable) = @_;
 
-  my $formatter =
-       $formatters{ $self->{variable_content_types}->{$variable} }
-    // $formatters{ $self->{default_content_type} }
-    // $formatters{ text };
+  my $content_type = $self->{default_content_type};
+  if (defined $variable && exists $self->{variable_content_types}->{$variable}) {
+    $content_type = $self->{variable_content_types}->{$variable};
+  }
+
+  my $formatter = $formatters{$content_type} || $formatters{text};
 
   $content  =~ s{[^\p{Print}\n]|\p{Cf}}{}g;
-  $variable =~ s{[^\p{Print}\n]|\p{Cf}}{}g;
+  $variable =~ s{[^\p{Print}\n]|\p{Cf}}{}g if defined $variable;
 
   return $formatter->($self, $content, variable => $variable);
 }
