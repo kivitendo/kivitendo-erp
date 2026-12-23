@@ -1,8 +1,8 @@
 ---
-- parent: system
+- parent: system_master_data_attributes
   id: system_time_recording_articles
   name: Time Recording Articles
-  order: 2370
+  order: 200
   params:
     action: SimpleSystemSetting/list
     type: time_recording_article
