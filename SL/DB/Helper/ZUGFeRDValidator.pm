@@ -30,7 +30,7 @@ sub validate_zugferd_data {
   my %result            = (valid => 1);
   my $prefix            = $params{prefix} // '';
 
-  my %customer_settings = SL::ZUGFeRD->convert_customer_setting($self->customer->create_zugferd_invoices_for_this_customer);
+  my %customer_settings = % {SL::ZUGFeRD->convert_customer_setting($self->customer->create_zugferd_invoices_for_this_customer)};
   my $profile           = $customer_settings{profile};
 
   return %result if !defined($profile);

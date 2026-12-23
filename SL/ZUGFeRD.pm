@@ -26,39 +26,50 @@ use constant RES_OK => 0;
 use constant RES_ERR_FILE_OPEN => -1;
 use constant RES_ERR_NO_ATTACHMENT => -2;
 
-our @customer_settings = (
-  [ 0,                                  t8('Do not create Factur-X/ZUGFeRD invoices')                                   ],
-  [ PROFILE_FACTURX_EN16931()  * 2 + 1, t8('Create with profile \'Factur-X 1.01.06/ZUGFeRD 2.2 EN16931\'')              ], # no test mode in EN16931
-  [ PROFILE_FACTURX_EXTENDED() * 2 + 1, t8('Create with profile \'Factur-X 1.01.06/ZUGFeRD 2.2 extended\'')             ],
-  [ PROFILE_FACTURX_EXTENDED() * 2 + 2, t8('Create with profile \'Factur-X 1.01.06/ZUGFeRD 2.2 extended\' (test mode)') ],
-  [ PROFILE_XRECHNUNG()        * 2 + 1, t8('Create with profile \'XRechnung 3.0\'')                                     ],
-  [ PROFILE_XRECHNUNG()        * 2 + 2, t8('Create with profile \'XRechnung 3.0\' (test mode)')                         ],
-);
-
-our %profile_names_by_option = (
-  dont_create                 => t8('Do not create Factur-X/ZUGFeRD invoices'),
-  factur_x_en16931            => 'Factur-X 1.01.06/ZUGFeRD 2.2 EN16931',
-  factur_x_extended           => 'Factur-X 1.01.06/ZUGFeRD 2.2 extended',
-  factur_x_extended_test_mode => 'Factur-X 1.01.06/ZUGFeRD 2.2 extended (test mode)',
-  xrechnung                   => 'XRechnung 3.0',
-);
-
-our %profile_by_option = (
-  factur_x_en16931            => {profile => PROFILE_FACTURX_EN16931(),  test_mode => 0},
-  factur_x_extended           => {profile => PROFILE_FACTURX_EXTENDED(), test_mode => 0},
-  factur_x_extended_test_mode => {profile => PROFILE_FACTURX_EXTENDED(), test_mode => 1},
-  xrechnung                   => {profile => PROFILE_XRECHNUNG(),        test_mode => 0},
+our %profile_by_type = (
+  dont_create => {
+    title              => t8('Do not create Factur-X/ZUGFeRD invoices'),
+  },
+  factur_x_en16931 => {
+    title              => 'Factur-X 1.01.06/ZUGFeRD 2.2 EN16931',
+    profile            => PROFILE_FACTURX_EN16931(),
+    test_mode          => 0,
+    standards_id       => 'urn:cen.eu:en16931:2017',
+    conformance_level  => 'EN 16931',
+    document_file_name => 'factur-x.xml',
+  },
+  factur_x_extended => {
+    title              => 'Factur-X 1.01.06/ZUGFeRD 2.2 extended',
+    profile            => PROFILE_FACTURX_EXTENDED(),
+    test_mode          => 0,
+    standards_id       => 'urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended',
+    conformance_level  => 'EXTENDED',
+    document_file_name => 'factur-x.xml',
+  },
+  factur_x_extended_test_mode => {
+    title              => 'Factur-X 1.01.06/ZUGFeRD 2.2 extended (test mode)',
+    profile            => PROFILE_FACTURX_EXTENDED(),
+    test_mode          => 1,
+    standards_id       => 'urn:cen.eu:en16931:2017#conformant#urn:factur-x.eu:1p0:extended',
+    conformance_level  => 'EXTENDED',
+    document_file_name => 'factur-x.xml',
+  },
+  xrechnung => {
+    title              => 'XRechnung 3.0',
+    profile            => PROFILE_XRECHNUNG(),
+    test_mode          => 0,
+    standards_id       => 'urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0',
+    conformance_level  => 'XRECHNUNG',
+    document_file_name => 'xrechnung.xml',
+  },
 );
 
 sub convert_customer_setting {
   my ($class, $customer_setting) = @_;
 
-  return () if ($customer_setting eq 'dont_create') || !$profile_by_option{$customer_setting};
+  return () if ($customer_setting eq 'dont_create') || !$profile_by_type{$customer_setting};
 
-  return (
-    profile   => $profile_by_option{$customer_setting}->{profile},
-    test_mode => $profile_by_option{$customer_setting}->{test_mode},
-  );
+  return $profile_by_type{$customer_setting};
 }
 
 sub _extract_zugferd_invoice_xml {

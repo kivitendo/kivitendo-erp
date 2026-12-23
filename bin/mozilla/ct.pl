@@ -73,8 +73,8 @@ use strict;
 # end of main
 
 sub _zugferd_settings {
-  [       {title => t8('Use settings from client configuration'),  value => 'follow_client_config'},
-      map { {title => $SL::ZUGFeRD::profile_names_by_option{$_},   value => $_   } }
+  [       {title => t8('Use settings from client configuration'), value => 'follow_client_config'},
+      map { {title => $SL::ZUGFeRD::profile_by_type{$_}{title},   value => $_   } }
       @{SL::DB::Customer->get_available_zugferd_creation_options} ]
 }
 

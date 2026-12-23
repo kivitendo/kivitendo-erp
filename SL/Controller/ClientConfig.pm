@@ -180,7 +180,7 @@ sub init_all_project_types    { SL::DB::Manager::ProjectType->get_all_sorted    
 sub init_all_project_statuses { SL::DB::Manager::ProjectStatus->get_all_sorted                                           }
 
 sub init_zugferd_settings {
-  [ map { {title => $SL::ZUGFeRD::profile_names_by_option{$_}, value => $_} }
+  [ map { {title => $SL::ZUGFeRD::profile_by_type{$_}{title}, value => $_} }
     @{SL::DB::Default->get_available_zugferd_creation_options} ]
 }
 
