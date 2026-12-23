@@ -16,6 +16,12 @@
   access: ap_transactions
   params:
     action: ScanQRBill/scan_view
+- id: inventory_transfer
+  name: Transfer
+  order: 240
+  access: warehouse_management
+  params:
+    action: Inventory/transfer_select_part_mobile
 - id: stock_counting
   name: Stock Counting
   order: 250

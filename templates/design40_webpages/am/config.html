@@ -77,6 +77,11 @@
         <td> [% L.yes_no_tag('time_recording_use_duration', time_recording_use_duration, class='wi-small') %]
         </td>
       </tr>
+      <tr>
+        <th>[% 'Default destination bin for mobile transfer' | $T8 %]</th>
+        <td>[% P.warehouse.wh_bin_select('dummy_wh', bin_name='transfer_mobile_dest_bin_id', bin_default=transfer_mobile_dest_bin_id, with_empty=1) %]
+        </td>
+      </tr>
     </tbody>
     </table>
   </div><!-- /.wrapper -->

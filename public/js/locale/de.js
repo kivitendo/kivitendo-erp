@@ -164,6 +164,7 @@ namespace("kivi").setupLocale({
 "Shop Connection Test":"Shopverbindungstest",
 "Show all details":"Alle Details anzeigen",
 "Show details":"Details anzeigen",
+"Starting camera failed":"Start der Kamera fehlgeschlagen",
 "Status Shoptransfer":"Status Shoptransfer",
 "Status Shopupload":"Status Shopupload",
 "Subject":"Betreff",

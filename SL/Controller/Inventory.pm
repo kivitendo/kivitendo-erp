@@ -18,19 +18,26 @@ use SL::Locale::String qw(t8);
 use SL::Presenter::Tag qw(select_tag);
 use SL::DBUtils;
 use SL::Helper::Flash;
+use SL::Helper::Inventory qw(get_stock);
+use SL::Helper::Number qw(_parse_number);
+use SL::Helper::UserPreferences::DefaultBins;
 use SL::Controller::Helper::ReportGenerator;
 use SL::Controller::Helper::GetModels;
-use List::MoreUtils qw(uniq);
+use SL::Presenter::EscapedText qw();
+
+use List::MoreUtils qw(all uniq);
 
 use English qw(-no_match_vars);
 
 use Rose::Object::MakeMethods::Generic (
-  'scalar --get_set_init' => [ qw(warehouses units is_stocktaking stocktaking_models stocktaking_cutoff_date) ],
+  'scalar --get_set_init' => [ qw(warehouses units is_stocktaking stocktaking_models stocktaking_cutoff_date
+                                  is_transfer_mobile) ],
   'scalar'                => [ qw(warehouse bin unit part) ],
 );
 
 __PACKAGE__->run_before('_check_auth');
 __PACKAGE__->run_before('_check_warehouses');
+__PACKAGE__->run_before('_check_transfer_mobile', only => [ qw(transfer_select_part_mobile transfer_select_src_bin_mobile) ]);
 __PACKAGE__->run_before('load_part_from_form',   only => [ qw(stock_in part_changed mini_stock stock stocktaking_part_changed stocktaking_get_warn_qty_threshold save_stocktaking) ]);
 __PACKAGE__->run_before('load_unit_from_form',   only => [ qw(stock_in part_changed mini_stock stock stocktaking_part_changed stocktaking_get_warn_qty_threshold save_stocktaking) ]);
 __PACKAGE__->run_before('load_wh_from_form',     only => [ qw(stock_in warehouse_changed stock stocktaking stocktaking_get_warn_qty_threshold save_stocktaking) ]);
@@ -653,6 +660,239 @@ sub action_stocktaking_get_warn_qty_threshold {
   return $_[0]->render(\ $warn, { type => 'text' });
 }
 
+sub action_transfer_select_part_mobile {
+  my ($self) = @_;
+
+  $::request->layout->add_javascripts('html5-qrcode.js');
+  $self->render('inventory/transfer_select_part');
+}
+
+sub action_transfer_check_part_mobile {
+  my ($self) = @_;
+
+  my $partnumber = $::form->{partnumber};
+
+  my $parts = SL::DB::Manager::Part->get_all(where => [partnumber => $partnumber,
+                                                       or  => [obsolete => 0, obsolete => undef] ],
+                                             limit => 2);
+  my $found = scalar @$parts;    # 0, 1, or 2
+
+  if ($found != 1) {
+    my $text = $found == 0 ? t8('no part found by partnumber')
+                           : t8('more than one part found by partnumber');
+
+    my %error_params = (
+      title => t8('Part not found'),
+      text  => $text,
+      input => $partnumber
+    );
+
+    return $self->js
+      ->run('kivi.InventoryMobile.popupError', \%error_params)
+      ->render();
+  }
+
+  my $part = $parts->[0];
+
+  # Get stocked qties. We have to use the same partitioning as in
+  # action_transfer_select_src_bin_mobile, because else negative
+  # qties will be summed up. If from one charge there are -10
+  # an from another 2, the overall qty will be -8 and we could not
+  # transfer the charge wher are two available.
+  my @part_by = qw(bin part chargenumber);
+  push @part_by, 'bestbefore' if $::instance_conf->get_show_bestbefore;
+  my $stocked = get_stock(
+    part         => $part,
+    by           => \@part_by,
+    with_objects => 'bin',
+  );
+  # If negative transfers should be allowed, action_transfer_select_src_bin_mobile
+  # and kivi.InventoryMobile.addQty must be changed.
+  $stocked = [grep { $_->{qty} > 0 } @$stocked];
+
+  if (scalar @$stocked == 0) {
+    my $text = t8('Part found by partnumber, but it is not on stock.');
+
+    my %error_params = (
+      title => t8('Part not stocked'),
+      text  => $text,
+      input => $partnumber,
+    );
+
+    return $self->js
+        ->run('kivi.InventoryMobile.popupError', \%error_params)
+        ->render();
+  }
+
+  flash_later('info', $::locale->text('Part found'));
+
+  $self->redirect_to(action  => 'transfer_select_src_bin_mobile',
+                     part_id => $part->id);
+  return $::dispatcher->end_request;
+}
+
+sub action_transfer_select_src_bin_mobile {
+  my ($self) = @_;
+
+  my $part = SL::DB::Part->new(id => $::form->{part_id})->load;
+
+  my @part_by = qw(bin part chargenumber);
+  push @part_by, 'bestbefore' if $::instance_conf->get_show_bestbefore;
+
+  my $stocked = get_stock(
+    part         => $part,
+    by           => \@part_by,
+    with_objects => 'bin',
+  );
+
+  # If negative transfers should be allowed, action_transfer_check_part_mobile
+  # and kivi.InventoryMobile.addQty must be changed.
+  $stocked = [grep { $_->{qty} > 0 } @$stocked];
+
+  # Sort results.
+  $stocked = [sort {    ($a->{bin}->warehouse->sortkey <=> $b->{bin}->warehouse->sortkey)
+                     || ($a->{bin}->{description}      cmp $b->{bin}->{description})
+                     || ($a->{chargenumber}            cmp $b->{chargenumber})
+                     || (($a->{bestbefore} // '')      cmp ($b->{bestbefore} // ''))
+              } @$stocked];
+
+  $self->render('inventory/transfer_select_src_bin', { },
+                part    => $part,
+                stocked => $stocked);
+}
+
+sub action_transfer_select_dest_bin_mobile {
+  my ($self) = @_;
+
+  if (all { $_ == 0 } map { _parse_number($_->{qty}) } @{$::form->{qtys}}) {
+    flash_later('error', t8('Nothing has been selected for transfer.'));
+    $self->redirect_to(action => 'transfer_select_src_bin_mobile', part_id => $::form->{part_id});
+    return $::dispatcher->end_request;
+  }
+
+  my $part           = SL::DB::Part->new(id => $::form->{part_id})->load;
+  my $default_bin_id = SL::Helper::UserPreferences::DefaultBins->new()->get_transfer_mobile_dest_bin_id();
+
+  # Store transfer info entered so far in session.
+  my $session_value_key = $::auth->create_unique_session_value($::form->{qtys});
+
+  $self->render('inventory/transfer_select_dest_bin', { },
+                part              => $part,
+                default_bin_id    => $default_bin_id,
+                session_value_key => $session_value_key,);
+}
+
+sub action_transfer_do_transfer_mobile {
+  my ($self) = @_;
+
+  # Get stored transfer info entered so far from session.
+  my $bin_qtys = $::auth->get_session_value($::form->{session_value_key});
+  die "cannot get quantities to transfer from session" if !$bin_qtys;
+
+  # Prepare transfers
+  my $part          = SL::DB::Part->new(id => $::form->{part_id})->load;
+  my $dst_bin       = SL::DB::Bin->new (id => $::form->{bin_id}) ->load;
+  my $transfer_type = SL::DB::Manager::TransferType->find_by(
+    direction   => 'transfer',
+    description => 'transfer');
+
+  die "cannot find transfer type 'transfer'" if !$transfer_type;
+
+  # Parse qtys;
+  $_->{qty} = $::form->parse_amount(\%::myconfig, $_->{qty}) for @$bin_qtys;
+
+  # Remove transfers with no qty and transfers to same bin.
+  $bin_qtys = [grep {$_->{qty} > 0.0 && $_->{bin_id} != $dst_bin->id} @$bin_qtys];
+
+  # Recheck stock, to prevent negative resulting stock if
+  # parts are transfered inbetween.
+  my @part_by = qw(bin part chargenumber);
+  push @part_by, 'bestbefore' if $::instance_conf->get_show_bestbefore;
+
+  my $stocked = get_stock(
+    part         => $part,
+    by           => \@part_by,
+    with_objects => 'bin',
+  );
+
+  my %stocked_qtys_by;
+  foreach my $stocked (@$stocked) {
+    if ($::instance_conf->get_show_bestbefore) {
+      $stocked_qtys_by{$stocked->{bin_id}}{$stocked->{chargenumber}}{$stocked->{bestbefore}//''} += $stocked->{qty};
+    } else {
+      $stocked_qtys_by{$stocked->{bin_id}}{$stocked->{chargenumber}}                             += $stocked->{qty};
+    }
+  }
+
+  my $is_result_negative = !!0;
+  foreach my $wanted (@$bin_qtys) {
+    if ($::instance_conf->get_show_bestbefore) {
+      my $current = $stocked_qtys_by{$wanted->{bin_id}}{$wanted->{chargenumber}}{$wanted->{bestbefore}//''} -= $wanted->{qty};
+      if ($current < 0) {
+        $is_result_negative = 1;
+        last;
+      }
+    } else {
+      my $current = $stocked_qtys_by{$wanted->{bin_id}}{$wanted->{chargenumber}}                            -= $wanted->{qty};
+      if ($current < 0) {
+        $is_result_negative = 1;
+        last;
+      }
+    }
+  }
+
+  if ($is_result_negative) {
+    flash_later('error',   t8('There must have been warehouse transfers inbetween. Selected transfers would result in negative stock.') . ' '
+                         . t8('Try again'));
+    $self->redirect_to(action  => 'transfer_select_src_bin_mobile',
+                       part_id => $part->id);
+    return $::dispatcher->end_request;
+  }
+
+  if (scalar @$bin_qtys == 0) {
+    flash_later('warning',   t8('Nothing to transfer.') . ' '
+                           . t8('Try again'));
+    $self->redirect_to(action  => 'transfer_select_src_bin_mobile',
+                       part_id => $part->id);
+    return $::dispatcher->end_request;
+  }
+
+  my @transfers = map {
+    {
+      parts            => $part,
+      dst_bin          => $dst_bin,
+      src_bin          => SL::DB::Bin->load_cached($_->{bin_id}),
+      qty              => $_->{qty},
+      transfer_type_id => $transfer_type->id,
+      comment          => $::form->{comment},
+      chargenumber     => $_->{chargenumber},
+      bestbefore       => $_->{bestbefore},
+    }
+  } @$bin_qtys;
+
+  my $transfer_error;
+  # do stock
+  $::form->throw_on_error(sub {
+    eval {
+      WH->transfer(@transfers);
+      1;
+    } or do { $transfer_error = ref($EVAL_ERROR) eq 'SL::X::FormError' ? $EVAL_ERROR->error : $EVAL_ERROR; }
+  });
+
+  if ($transfer_error) {
+    flash('error', $transfer_error);
+    $self->render('inventory/transfer_select_dest_bin', { },
+                  part              => $part,
+                  session_value_key => $::form->{session_value_key});
+
+  } else {
+    $::auth->set_session_value($::form->{session_value_key} => undef);
+    flash('info', t8('The parts have been transferred.'));
+    $::request->layout->add_javascripts('html5-qrcode.js');
+    $self->render('inventory/transfer_select_part');
+  }
+}
+
 #================================================================
 
 sub _check_auth {
@@ -661,6 +901,16 @@ sub _check_auth {
 
 sub _check_warehouses {
   $_[0]->show_no_warehouses_error if !@{ $_[0]->warehouses };
+}
+
+sub _check_transfer_mobile {
+  if (!$::request->is_mobile) {
+    flash_later('warning', t8('This action is only available on the mobile layout.') . t8('You are redirected to the desktop form.'));
+    $_[0]->redirect_to(controller => 'wh.pl',
+                       action     => 'transfer_warehouse_selection',
+                       trans_type => 'transfer');
+    return $::dispatcher->end_request;
+  }
 }
 
 sub init_warehouses {
@@ -721,6 +971,10 @@ sub init_stocktaking_cutoff_date {
   return $cutoff;
 }
 
+sub init_is_transfer_mobile {
+  return $_[0]->action_name =~ m{^transfer_.+_mobile$};
+}
+
 sub set_target_from_part {
   my ($self) = @_;
 
@@ -769,6 +1023,10 @@ sub load_bin_from_form {
 
 sub set_layout {
   $::request->layout->add_javascripts('client_js.js');
+
+  if ($_[0]->is_transfer_mobile) {
+    $::request->layout->add_javascripts('kivi.InventoryMobile.js');
+  }
 }
 
 sub build_warehouse_select {
@@ -1114,6 +1372,25 @@ This actions should contain "stocktaking" in their name.
 
 =back
 
+=head1 Mobile transfer
+
+=head2 Functions
+
+=over 4
+
+=item action_transfer_select_part_mobile
+
+=item action_transfer_select_src_bin_mobile
+
+=item _check_transfer_mobile
+
+=item C<is_transfer_mobile>
+
+This is a method to check if actions are called from mobile transfer forms.
+This action names should start with "transfer_" and end with "_mobile".
+
+=back
+
 =head1 SPECIAL CASES
 
 Because of the PFD-Table Formatter some parameters for PDF must be different to the HTML parameters.
@@ -1135,6 +1412,10 @@ the format is adapted to this
 Martin Helmling E<lt>martin.helmling@opendynamic.deE<gt>
 
 =item for stocktaking:
+
+Bernd Bleßmann E<lt>bernd@kivitendo-premium.deE<gt>
+
+=item for mobile transfer:
 
 Bernd Bleßmann E<lt>bernd@kivitendo-premium.deE<gt>
 
