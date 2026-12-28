@@ -71,8 +71,8 @@ SL::Controller::File->action_download();
 
 select $oldFH;
 close $outputFH;
-my @lines = split "\n" , $output;
-ok($lines[4] eq 'content1 uploaded', "controller download has correct content");
+my ($_http_headers, $http_body) = split("\r\n\r\n", $output);
+ok($http_body eq 'content1 uploaded', "controller download has correct content");
 
 #some controller checks
 $::form = Support::TestSetup->create_new_form;
