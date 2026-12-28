@@ -206,7 +206,7 @@ __END__
 
 =head1 NAME
 
-SL::ZUGFeRD::MustangValidator - Validate ZUGFeRD/Factur-X/XRechnung invoices with the mustangproject validator
+SL::ZUGFeRD::MustangValidator - Validate ZUGFeRD/Factur-X/XRechnung invoices with the Mustangproject validator
 
 =head1 SYNOPSIS
 
@@ -223,7 +223,7 @@ SL::ZUGFeRD::MustangValidator - Validate ZUGFeRD/Factur-X/XRechnung invoices wit
 
 =head1 DESCRIPTION
 
-This is awrapper around the mustangproject validator for validating
+This is awrapper around the Mustangproject validator for validating
 ZUGFeRD invoices.
 
 The underlying validator is a java project that generates XML reports and
