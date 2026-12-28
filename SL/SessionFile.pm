@@ -5,7 +5,9 @@ use strict;
 use parent qw(Rose::Object);
 
 use Carp;
+use File::Copy qw(copy move);
 use File::Path qw(mkpath rmtree);
+use File::Spec;
 use English qw(-no_match_vars);
 use IO::File;
 use POSIX qw(strftime);
@@ -40,6 +42,38 @@ sub new {
     }
 
     $self->fh(IO::File->new($file_name, $mode));
+  }
+
+  return $self;
+}
+
+sub copy_from_file {
+  my ($class, $source, $file_name, %params) = @_;
+  return $class->_from_file($source, $file_name, 0, %params);
+}
+
+sub move_from_file {
+  my ($class, $source, $file_name, %params) = @_;
+  return $class->_from_file($source, $file_name, 1, %params);
+}
+
+sub _from_file {
+  my ($class, $source, $file_name, $move, %params) = @_;
+
+  croak 'No source file given' unless defined $source && length $source;
+  croak "Source file $source does not exist" unless -f $source;
+
+  if (!$file_name) {
+    my (undef, undef, $base) = File::Spec->splitpath($source);
+    $file_name = $base;
+  }
+
+  my $self = $class->new($file_name, %params);
+
+  if ($move) {
+    move($source, $self->file_name) or croak "Could not move $source to $self->file_name: $!";
+  } else {
+    copy($source, $self->file_name) or croak "Could not copy $source to $self->file_name: $!";
   }
 
   return $self;
@@ -142,6 +176,17 @@ of C<IO::File>. C<${mode}> is passed through to C<IO::File::new>.
 
 If C<$params{encoding}> is given then the file is opened with the
 appropriate encoding layer.
+
+=item C<copy_from_file $source, [$file_name]>
+
+Creates a new instance like C<new>, but copies the file from the
+given source. The source file is left in place. Dies if the source
+file does not exist or the copy fails.
+
+=item C<move_from_file $source, [$file_name]>
+
+Creates a new instance like C<new>, but moves the file from the
+given source. Dies if the source file does not exist or the moves fails.
 
 =item C<fh>
 

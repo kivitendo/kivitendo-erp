@@ -39,6 +39,7 @@ sub login {
   die 'cannot reach auth db'               unless $::auth->session_tables_present;
 
   $::auth->restore_session;
+  $::auth->create_or_refresh_session;
 
   require "bin/mozilla/common.pl";
 

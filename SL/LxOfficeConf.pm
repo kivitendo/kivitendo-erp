@@ -108,7 +108,7 @@ sub _determine_application_paths {
 
   foreach my $key (keys %{ $::lx_office_conf{applications} }) {
     my ($program) = split m/\s+/, $::lx_office_conf{applications}->{$key};
-    next if $program =~ m|/|;
+    next if !$program || $program =~ m|/|;
 
     foreach my $path (@paths) {
       next unless -f "${path}/${program}";
