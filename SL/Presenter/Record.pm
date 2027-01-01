@@ -501,7 +501,7 @@ my %TYPE_TO_PARAMS = (
         [ $::locale->text('Name'),                    'template_name_to_use'              ],
         [ $::locale->text('Transaction description'), 'transaction_description',          ],
         [ $::locale->text('Create Date'),              sub { $_[0]->itime->to_kivitendo } ],
-        [ $::locale->text('Modification date'),        sub { $_[0]->mtime->to_kivitendo } ],
+        [ $::locale->text('Modification date'),        sub { $_[0]->mtime && $_[0]->mtime->to_kivitendo } ],
       ],
       %params,
     }
@@ -517,7 +517,7 @@ my %TYPE_TO_PARAMS = (
         [ $::locale->text('Project'),                 'project',                         ],
         [ $::locale->text('Transaction description'), 'transaction_description',         ],
         [ $::locale->text('Create Date'),             sub { $_[0]->itime->to_kivitendo } ],
-        [ $::locale->text('Modification date'),       sub { $_[0]->mtime->to_kivitendo } ],
+        [ $::locale->text('Modification date'),       sub { $_[0]->mtime && $_[0]->mtime->to_kivitendo } ],
       ],
       %params,
     }
@@ -533,7 +533,7 @@ my %TYPE_TO_PARAMS = (
         [ $::locale->text('Project'),                 'project',                         ],
         [ $::locale->text('Transaction description'), 'transaction_description',         ],
         [ $::locale->text('Create Date'),             sub { $_[0]->itime->to_kivitendo } ],
-        [ $::locale->text('Modification date'),       sub { $_[0]->mtime->to_kivitendo } ],
+        [ $::locale->text('Modification date'),       sub { $_[0]->mtime && $_[0]->mtime->to_kivitendo } ],
       ],
       %params,
     }
