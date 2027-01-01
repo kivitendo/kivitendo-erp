@@ -4,7 +4,7 @@ use strict;
 
 use SL::HTML::Restrict;
 use SL::Locale::String qw(t8);
-use SL::Presenter::EscapedText qw(escape);
+use SL::Presenter::EscapedText qw(escape is_escaped);
 use SL::Template::Plugin::JavaScript qw();
 use SL::Util qw(trim);
 use Scalar::Util qw(blessed);
@@ -532,7 +532,7 @@ sub input_email_tag {
 
   my $link_id   = $params{id} ? $params{id} . '_link' : undef;
   $html        .= link_tag(escape('mailto:' . $value),
-                           img_tag(src => 'image/mail.png', alt => t8('Send email'), border => 0),
+                           is_escaped(img_tag(src => 'image/mail.png', alt => t8('Send email'), border => 0)),
                            (id    => $link_id)x!!$link_id,
                            (style => 'display:none')x!$show_icon);
 
@@ -557,7 +557,7 @@ sub input_phone_tag {
   $value = trim($value);
   if ($cti_enabled && $value) {
     $html      .= link_tag('controller.pl?action=CTI/call&number=' . escape($value),
-                           img_tag(src => 'image/icons/16x16/phone.png', alt => t8('Call'), border => 0), target => '_blank',
+                           is_escaped(img_tag(src => 'image/icons/16x16/phone.png', alt => t8('Call'), border => 0)), target => '_blank',
                            (id    => $link_id)x!!$link_id,
                            (style => 'display:none')x!$show_icon);
   }
@@ -611,7 +611,7 @@ sub link_tag {
 
   $href ||= '#';
 
-  html_tag('a', $content, %params, href => $href);
+  html_tag('a', escape($content), %params, href => $href);
 }
 # alias for compatibility
 sub link { goto &link_tag }
